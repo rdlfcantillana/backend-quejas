@@ -84,3 +84,20 @@ export class ListAssignedQueryDto extends PaginationDto {
   @IsIn(['createdAt', 'updatedAt'])
   sort?: string;
 }
+
+export class AssignComplaintDto {
+  @IsUUID()
+  assignedToId: string;
+}
+
+export class UpdateComplaintStatusDto {
+  @IsEnum(ComplaintStatus)
+  status: ComplaintStatus;
+}
+
+export class CreateResponseDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  response: string;
+}

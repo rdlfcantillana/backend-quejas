@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -18,9 +20,12 @@ import {
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { ComplaintsService } from './complaints.service';
 import {
+  AssignComplaintDto,
   CreateComplaintDto,
+  CreateResponseDto,
   ListAssignedQueryDto,
   ListComplaintsQueryDto,
+  UpdateComplaintStatusDto,
 } from './complaints.dto';
 
 @Controller('complaints')
@@ -73,5 +78,50 @@ export class ComplaintsController {
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.complaintsService.findOne(id, user);
+  }
+
+  @Patch(':id/assign')
+  @Roles('SUPPORT', 'ADMIN')
+  assign(
+    @Param('id') id: string,
+    @Body() dto: AssignComplaintDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.assign(id, dto, user);
+  }
+
+  @Patch(':id/unassign')
+  @Roles('SUPPORT', 'ADMIN')
+  unassign(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.complaintsService.unassign(id, user);
+  }
+
+  @Patch(':id/status')
+  @Roles('SE', 'ADMIN')
+  changeStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateComplaintStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.changeStatus(id, dto, user);
+  }
+
+  @Post(':id/responses')
+  @Roles('SE', 'ADMIN')
+  addResponse(
+    @Param('id') id: string,
+    @Body() dto: CreateResponseDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.addResponse(id, dto, user);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN')
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.complaintsService.remove(id, user);
   }
 }

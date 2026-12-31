@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ComplaintsService } from './complaints.service';
+import { ComplaintsResponsesService } from './complaints-responses.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import { escapeLike } from '../../common/utils/like.util';
@@ -81,9 +82,18 @@ describe('ComplaintsService', () => {
 
   let service: ComplaintsService;
 
+  const notifications = { create: jest.fn() } as any;
+  const audit = { log: jest.fn() } as any;
+  const responsesService = new ComplaintsResponsesService(prisma);
+
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new ComplaintsService(prisma);
+    service = new ComplaintsService(
+      prisma,
+      notifications,
+      audit,
+      responsesService,
+    );
   });
 
   it('create valida que el tipo exista y esté activo (400 El tipo de queja no existe o está inactivo)', async () => {

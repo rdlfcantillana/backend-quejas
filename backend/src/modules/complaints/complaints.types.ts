@@ -50,3 +50,12 @@ export interface ComplaintStats {
   sinAsignar: number;
   ultimas7Dias: number;
 }
+
+export const ALLOWED_SE_TRANSITIONS: Record<
+  ComplaintStatus,
+  ComplaintStatus[]
+> = {
+  PENDIENTE: ['EN_PROCESO'],
+  EN_PROCESO: ['REALIZADO'],
+  REALIZADO: [],
+};
