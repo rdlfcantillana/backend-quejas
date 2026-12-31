@@ -39,11 +39,13 @@ const UsersPage = lazy(() =>
   import('@/pages/users/UsersPage').then((m) => ({ default: m.UsersPage })),
 );
 
-// Stubs triviales hasta que cada tarea conecte su página real.
+const ComplaintTypesPage = lazy(() =>
+  import('@/pages/complaint-types/ComplaintTypesPage').then((m) => ({
+    default: m.ComplaintTypesPage,
+  })),
+);
 
-function ComplaintTypesPage() {
-  return null;
-}
+// Stub trivial hasta que la Task 15 conecte su página real.
 
 function ProfilePage() {
   return null;

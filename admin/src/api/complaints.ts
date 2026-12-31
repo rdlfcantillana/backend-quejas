@@ -69,26 +69,39 @@ export async function getComplaintTypes(
   return res.data.data ?? [];
 }
 
-export async function createComplaintType(name: string): Promise<ComplaintType> {
-  const res = await apiClient.post<ApiResponse<ComplaintType>>('/complaints/types', {
-    name,
-  });
+export async function createComplaintType(
+  name: string,
+  options?: { silentError?: boolean },
+): Promise<ComplaintType> {
+  const res = await apiClient.post<ApiResponse<ComplaintType>>(
+    '/complaints/types',
+    { name },
+    options?.silentError ? { silentError: true } : undefined,
+  );
   return res.data.data as ComplaintType;
 }
 
 export async function updateComplaintType(
   id: string,
   input: { name?: string; active?: boolean },
+  options?: { silentError?: boolean },
 ): Promise<ComplaintType> {
   const res = await apiClient.patch<ApiResponse<ComplaintType>>(
     `/complaints/types/${id}`,
     input,
+    options?.silentError ? { silentError: true } : undefined,
   );
   return res.data.data as ComplaintType;
 }
 
-export async function deleteComplaintType(id: string): Promise<void> {
-  await apiClient.delete<ApiResponse<void>>(`/complaints/types/${id}`);
+export async function deleteComplaintType(
+  id: string,
+  options?: { silentError?: boolean },
+): Promise<void> {
+  await apiClient.delete<ApiResponse<void>>(
+    `/complaints/types/${id}`,
+    options?.silentError ? { silentError: true } : undefined,
+  );
 }
 
 export async function getComplaint(id: string): Promise<ComplaintDetail> {

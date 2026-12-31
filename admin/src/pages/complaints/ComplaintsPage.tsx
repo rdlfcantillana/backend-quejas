@@ -106,8 +106,8 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   });
 
   const typesQuery = useQuery({
-    queryKey: ['complaint-types', 'list', true],
-    queryFn: () => getComplaintTypes(true),
+    queryKey: ['complaint-types', 'list', false],
+    queryFn: () => getComplaintTypes(false),
     enabled: isAll,
   });
 
