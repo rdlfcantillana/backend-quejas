@@ -7,6 +7,7 @@ import { AuthModule } from '../src/modules/auth/auth.module';
 import { AuditModule } from '../src/modules/audit/audit.module';
 import { UsersModule } from '../src/modules/users/users.module';
 import { ComplaintsModule } from '../src/modules/complaints/complaints.module';
+import { NotificationsModule } from '../src/modules/notifications/notifications.module';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
@@ -20,6 +21,7 @@ export async function createTestApp(): Promise<INestApplication> {
       AuditModule,
       UsersModule,
       ComplaintsModule,
+      NotificationsModule,
     ],
   }).compile();
 
