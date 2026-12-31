@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
-import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet';
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { listComplaints } from '@/api/complaints';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -187,6 +187,7 @@ export function MapPage() {
               scrollWheelZoom
               className="h-full w-full"
             >
+              <PreventFocusScroll />
               <TileLayer url={MAP_TILE_URL} attribution={MAP_ATTRIBUTION} />
               {mapped.map((item) => (
                 <ComplaintMarker key={item.id} item={item} />
@@ -226,6 +227,35 @@ export function MapPage() {
       </div>
     </div>
   );
+}
+
+/**
+ * Leaflet enfoca el contenedor del mapa en mousedown. Sin `preventScroll` el navegador
+ * desplaza el `main` scrolleable para traerlo a la vista y el marcador se mueve antes
+ * del mouseup, así que el primer clic solo enfoca y no abre el popup.
+ */
+function PreventFocusScroll() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    const ownFocus = Object.prototype.hasOwnProperty.call(container, 'focus');
+    const originalFocus = container.focus;
+
+    container.focus = function focusWithoutScroll(this: HTMLElement, options?: FocusOptions) {
+      originalFocus.call(this, { preventScroll: true, ...options });
+    };
+
+    return () => {
+      if (ownFocus) {
+        container.focus = originalFocus;
+      } else {
+        delete (container as { focus?: typeof originalFocus }).focus;
+      }
+    };
+  }, [map]);
+
+  return null;
 }
 
 function ComplaintMarker({ item }: { item: MappedComplaint }) {
