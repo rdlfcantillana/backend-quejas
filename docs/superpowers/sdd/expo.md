@@ -24,3 +24,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [00:58] Realtime v2: cliente socket.io-client + recarga silenciosa por evento (commit a5d0246; 37/37 tests). Export web para pruebas: EXPO_NO_DOTENV=1 EXPO_PUBLIC_API_URL=http://localhost:4010/api/v1 npx expo export --platform web --clear (el .env local pisa la variable inline y apunta a railway sin /api/v1).
 - [01:20] v2: tab Avisos con badge + reconexión con token renovado (9070fe8). Verificación final: 46/46. Export web: bundle apuntando a 4010.
 - [v3/rudolfdev] App: reabrir, calificar, comentar, unread-count (9c29c38; 53 tests, export web OK).
+- [v4] Sin cambios en la app; suite 53/53 verde con backend v4. Avisos sigue recibiendo notificaciones nuevas (soporte/admin reciben adicionales propias).
