@@ -55,10 +55,10 @@ export function AssignmentPanel({
   return (
     <section
       aria-labelledby="complaint-assignment-heading"
-      className="min-w-0 border-t border-border p-4 sm:p-6 md:border-l md:border-t-0"
+      className="min-w-0 border-t border-border p-4 sm:p-5 md:border-l md:border-t-0"
     >
       <div>
-        <p className="text-label-caps uppercase text-muted-foreground">
+        <p className="text-xs font-medium text-muted-foreground">
           Responsable
         </p>
         <h2
@@ -76,14 +76,14 @@ export function AssignmentPanel({
         {assignedTo ? (
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-soft-foreground"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-xs font-bold text-primary-soft-foreground"
           >
             {initials(fullName(assignedTo))}
           </span>
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-outline-variant bg-card text-muted-foreground"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md border border-dashed border-outline-variant bg-card text-muted-foreground"
           >
             <UserRound size={18} aria-hidden="true" />
           </span>

@@ -114,12 +114,14 @@ function SortableHead({
   sort,
   order,
   onSort,
+  className,
 }: {
   field: ComplaintSortField;
   label: string;
   sort: ComplaintSortField;
   order: 'asc' | 'desc';
   onSort: (field: ComplaintSortField) => void;
+  className?: string;
 }) {
   const active = sort === field;
   const ariaSort = active
@@ -129,18 +131,18 @@ function SortableHead({
     : 'none';
   const Icon = !active ? ArrowUpDown : order === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <TableHead aria-sort={ariaSort}>
+    <TableHead aria-sort={ariaSort} className={className}>
       <button
         type="button"
         onClick={() => onSort(field)}
         title={`Ordenar por ${label}`}
-        className="inline-flex min-h-9 items-center gap-1 rounded-md text-label-caps uppercase text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+        className="inline-flex min-h-7 items-center gap-1 rounded-sm text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
       >
         {label}
         <Icon
           size={13}
           aria-hidden="true"
-          className={active ? 'text-primary' : 'opacity-60'}
+          className={active ? 'text-primary' : 'opacity-55'}
         />
       </button>
     </TableHead>
@@ -479,7 +481,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
 
   const filterChips = (
     <div
-      className="mb-4 flex flex-wrap items-center gap-2"
+      className="mb-3 flex flex-wrap items-center gap-1.5"
       role="group"
       aria-label="Filtros rápidos"
     >
@@ -547,11 +549,11 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   const bulkBar =
     canBulk && selectedIds.size > 0 ? (
       <Card
-        className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        className="mb-3 flex flex-col gap-3 border-primary/35 bg-primary-soft px-3 py-2.5 text-primary-soft-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
         role="region"
         aria-label="Acciones masivas"
       >
-        <p className="text-sm font-semibold text-foreground" aria-live="polite">
+        <p className="text-sm font-semibold" aria-live="polite">
           {selectedIds.size} seleccionada(s)
         </p>
         <div className="flex flex-wrap gap-2">
@@ -606,7 +608,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
     />
   ) : (
     <>
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -623,7 +625,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 </TableHead>
               )}
               <TableHead>Descripción</TableHead>
-              <TableHead>Tipo</TableHead>
+              <TableHead className="hidden 2xl:table-cell">Tipo</TableHead>
               <TableHead>Ciudadano</TableHead>
               <TableHead>Estado</TableHead>
               <SortableHead
@@ -633,7 +635,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 order={order}
                 onSort={toggleSort}
               />
-              <TableHead>Asignado a</TableHead>
+              <TableHead className="hidden xl:table-cell">Asignado a</TableHead>
               <SortableHead
                 field="createdAt"
                 label="Creada"
@@ -647,6 +649,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 sort={sort}
                 order={order}
                 onSort={toggleSort}
+                className="hidden 2xl:table-cell"
               />
               <SortableHead
                 field="dueAt"
@@ -654,6 +657,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 sort={sort}
                 order={order}
                 onSort={toggleSort}
+                className="hidden 2xl:table-cell"
               />
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
@@ -679,16 +683,16 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                     </TableCell>
                   )}
                   <TableCell
-                    className="max-w-[18rem] truncate"
+                    className="max-w-[16rem] truncate font-medium 2xl:max-w-[20rem]"
                     title={complaint.description}
                   >
                     {truncate(complaint.description, 60)}
                   </TableCell>
-                  <TableCell>{complaint.type.name}</TableCell>
+                  <TableCell className="hidden 2xl:table-cell">{complaint.type.name}</TableCell>
                   <TableCell>
                     <Link
                       to={`/complaints?createdById=${complaint.createdBy.id}`}
-                      className="inline-flex min-h-9 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="inline-flex min-h-7 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {fullName(complaint.createdBy)}
                     </Link>
@@ -706,15 +710,21 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                       {overdueRow && <Badge tone="danger">Vencida</Badge>}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    {complaint.assignedTo
-                      ? fullName(complaint.assignedTo)
-                      : 'Sin asignar'}
+                  <TableCell className="hidden xl:table-cell">
+                    {complaint.assignedTo ? (
+                      fullName(complaint.assignedTo)
+                    ) : (
+                      <span className="text-muted-foreground">Sin asignar</span>
+                    )}
                   </TableCell>
-                  <TableCell>{formatDate(complaint.createdAt)}</TableCell>
-                  <TableCell>{formatDate(complaint.updatedAt)}</TableCell>
-                  <TableCell>
-                    {complaint.dueAt ? formatDate(complaint.dueAt) : '—'}
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {formatDate(complaint.createdAt)}
+                  </TableCell>
+                  <TableCell className="hidden font-mono text-xs text-muted-foreground 2xl:table-cell">
+                    {formatDate(complaint.updatedAt)}
+                  </TableCell>
+                  <TableCell className="hidden font-mono text-xs text-muted-foreground 2xl:table-cell">
+                    {complaint.dueAt ? formatDate(complaint.dueAt) : '-'}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end">
@@ -731,7 +741,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
         </Table>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2.5 lg:hidden">
         {complaints.map((complaint) => {
           const overdueRow = isOverdue(complaint.dueAt, complaint.status);
           const selected = selectedIds.has(complaint.id);
@@ -759,7 +769,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                   <p className="mt-1 text-sm text-muted-foreground">
                     <Link
                       to={`/complaints?createdById=${complaint.createdBy.id}`}
-                      className="inline-flex min-h-9 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="inline-flex min-h-7 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {fullName(complaint.createdBy)}
                     </Link>
@@ -786,7 +796,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 {complaint.assignedTo
                   ? fullName(complaint.assignedTo)
                   : 'Sin asignar'}{' '}
-                · Vence: {complaint.dueAt ? formatDate(complaint.dueAt) : '—'}
+                · Vence: {complaint.dueAt ? formatDate(complaint.dueAt) : '-'}
               </p>
 
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">

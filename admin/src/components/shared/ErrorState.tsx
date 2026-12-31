@@ -18,15 +18,17 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-lg border border-destructive/30 bg-destructive-soft/40 px-6 py-14 text-center"
+      className="flex flex-col items-center justify-center rounded-lg border border-destructive/35 bg-destructive-soft/50 px-6 py-12 text-center"
     >
-      <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-destructive-soft text-destructive ring-4 ring-destructive/10">
-        <AlertTriangle size={24} aria-hidden="true" />
+      <span className="mb-3.5 flex size-11 items-center justify-center rounded-md bg-destructive-soft text-destructive">
+        <AlertTriangle size={20} aria-hidden="true" />
       </span>
       <h3 className="text-balance font-display text-headline-sm text-foreground">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-pretty text-body-md text-muted-foreground">{message}</p>
+      <p className="mt-1 max-w-sm text-pretty text-sm leading-snug text-muted-foreground">
+        {message}
+      </p>
       {(onRetry || action) && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
             <Button
               variant="secondary"

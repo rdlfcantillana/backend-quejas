@@ -61,6 +61,12 @@
 
   --font-sans: var(--font-ui);
   --font-display: var(--font-brand);
+  /* Mono solo para identificadores, fechas y series numéricas. */
+  --font-mono: var(--font-code);
+
+  /* Duraciones del sistema de movimiento: 150 feedback, 200 superficies. */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
 
   /* Tipografía fluida: escala que respira con el ancho de pantalla.
      Los límites en rem respetan el tamaño de fuente del usuario (zoom/OS). */
@@ -73,44 +79,44 @@
 
   /* Escala tipográfica: display, titulares, cuerpo y etiquetas.
      Cada paso incluye peso e interletraje. */
-  --text-display: 3.5rem;
-  --text-display--line-height: 4rem;
+  --text-display: 3.25rem;
+  --text-display--line-height: 3.5rem;
   --text-display--letter-spacing: -0.03em;
   --text-display--font-weight: 800;
-  --text-headline-xl: 2.25rem;
-  --text-headline-xl--line-height: 2.75rem;
-  --text-headline-xl--letter-spacing: -0.025em;
+  --text-headline-xl: 1.875rem;
+  --text-headline-xl--line-height: 2.25rem;
+  --text-headline-xl--letter-spacing: -0.022em;
   --text-headline-xl--font-weight: 700;
-  --text-headline-lg: 1.75rem;
-  --text-headline-lg--line-height: 2.25rem;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 1.9375rem;
   --text-headline-lg--letter-spacing: -0.02em;
   --text-headline-lg--font-weight: 700;
-  --text-headline-md: 1.375rem;
-  --text-headline-md--line-height: 1.875rem;
-  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md: 1.1875rem;
+  --text-headline-md--line-height: 1.625rem;
+  --text-headline-md--letter-spacing: -0.012em;
   --text-headline-md--font-weight: 600;
-  --text-headline-sm: 1.125rem;
-  --text-headline-sm--line-height: 1.625rem;
-  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm: 1rem;
+  --text-headline-sm--line-height: 1.5rem;
+  --text-headline-sm--letter-spacing: -0.008em;
   --text-headline-sm--font-weight: 600;
   --text-body-md: 0.9375rem;
-  --text-body-md--line-height: 1.375rem;
-  --text-body-md--letter-spacing: -0.005em;
+  --text-body-md--line-height: 1.4375rem;
+  --text-body-md--letter-spacing: -0.003em;
   --text-label-md: 0.75rem;
   --text-label-md--line-height: 1rem;
-  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--letter-spacing: 0.01em;
   --text-label-md--font-weight: 600;
   --text-label-caps: 0.6875rem;
   --text-label-caps--line-height: 1rem;
-  --text-label-caps--letter-spacing: 0.08em;
+  --text-label-caps--letter-spacing: 0.06em;
   --text-label-caps--font-weight: 700;
 
-  /* Radios: 4 avisos / 10 controles / 16 superficies / 20 hojas / pill. */
+  /* Radios: 4 avisos / 6 controles / 10 tarjetas / 12 paneles / 16 hojas. */
   --radius-sm: 4px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
 
   /* Elevación: nivel 1 card, nivel 2 flotantes, nivel 3 modales.
      Los alias xs/sm/soft apuntan al nivel 1 para no tocar los componentes. */
@@ -126,137 +132,141 @@
 }
 
 :root {
-  --radius: 1rem;
+  --radius: 0.625rem;
   --safe-bottom: 0px;
 
-  /* Tipografía de marca: Plus Jakarta Sans empaquetada vía @fontsource. */
-  --font-brand: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-ui: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  /* Tipografía: Public Sans (servicios públicos de EE. UU.) para la interfaz
+     y la marca; IBM Plex Mono para folios, fechas y datos serializados. */
+  --font-brand: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Superficies claras: lienzo índigo muy tenue, tarjetas blancas y
-     contenedores escalonados con tinte frío. */
-  --background: #f7f7fb;
-  --foreground: #131a2a;
-  --card: #ffffff;
-  --card-foreground: #131a2a;
-  --surface: #ffffff;
-  --surface-container-low: #eef0f9;
-  --surface-container: #e4e8f6;
-  --surface-container-high: #dae0f2;
+  /* Superficies claras: papel institucional con matiz verde-gris, tarjetas
+     de expediente y contenedores escalonados en la misma temperatura. */
+  --background: #eef0ea;
+  --foreground: #16232b;
+  --card: #fcfdf9;
+  --card-foreground: #16232b;
+  --surface: #fcfdf9;
+  --surface-container-low: #e7eae2;
+  --surface-container: #dee2d8;
+  --surface-container-high: #d3d8cc;
 
-  /* Marca: índigo profundo (primario), índice medio (secundario),
-     ámbar (acento) y tinta azulada (foreground). */
-  --primary: #3730a3;
+  /* Marca: petróleo profundo (primario), verde azulado medio (secundario),
+     caléndula (acento de atención) y tinta petróleo. */
+  --primary: #0e4f55;
   --primary-foreground: #ffffff;
-  --primary-hover: #2a2478;
-  --primary-soft: #e0e2fb;
-  --primary-soft-foreground: #2b2680;
+  --primary-hover: #0a3d42;
+  --primary-soft: #dcebe9;
+  --primary-soft-foreground: #0b3d42;
 
   /* Semánticos */
-  --secondary: #4f46e5;
+  --secondary: #1f6b70;
   --secondary-foreground: #ffffff;
-  --secondary-soft: #e0e7ff;
-  --accent: #f59e0b;
-  --accent-foreground: #3b2500;
-  --accent-soft: #fef3c7;
-  --accent-soft-foreground: #92400e;
-  --destructive: #b91c1c;
+  --secondary-soft: #d7e8e6;
+  --accent: #c07a00;
+  --accent-foreground: #2a1a00;
+  --accent-soft: #fbecc6;
+  --accent-soft-foreground: #6b4700;
+  --destructive: #a1231b;
   --destructive-foreground: #ffffff;
-  --destructive-soft: #fee2e2;
-  --destructive-strong: #7f1d1d;
-  --success: #047857;
-  --success-foreground: #065f46;
-  --success-soft: #d1fae5;
-  --warning: #b45309;
-  --warning-foreground: #92400e;
-  --warning-soft: #fef3c7;
-  --info: #1d4ed8;
-  --info-foreground: #1e3a8a;
-  --info-soft: #dbeafe;
+  --destructive-soft: #fbe4df;
+  --destructive-strong: #7a1710;
+  --success: #146c4f;
+  --success-foreground: #0b4f39;
+  --success-soft: #d9efe5;
+  --warning: #a35f00;
+  --warning-foreground: #6b4200;
+  --warning-soft: #fbecc6;
+  --info: #1a5f8a;
+  --info-foreground: #124a6d;
+  --info-soft: #dcebf4;
 
-  --muted: #eef0f9;
-  --muted-foreground: #4b5563;
-  --border: #e2e6f3;
-  --outline: #6b7280;
-  --outline-variant: #c7cee4;
-  --input: #c3cae0;
-  --ring: #3730a3;
-  --ring-halo: rgb(55 48 163 / 0.12);
-  --overlay: rgb(19 26 42 / 0.45);
+  --muted: #e5e8e0;
+  --muted-foreground: #4a5a56;
+  --border: #d5dacd;
+  --outline: #687770;
+  --outline-variant: #bfc5b6;
+  --input: #879186;
+  --ring: #0e4f55;
+  --ring-halo: rgb(14 79 85 / 0.16);
+  --overlay: rgb(20 34 39 / 0.48);
+  --scrollbar-thumb: #b9c0b2;
 
-  /* Elevación con tintes índigo */
+  /* Elevación con tinte petróleo, sin negro puro */
   --elevation-1:
-    0 1px 3px rgba(15, 23, 42, 0.04),
-    0 1px 2px -1px rgba(15, 23, 42, 0.02);
+    0 1px 2px rgba(22, 35, 43, 0.06),
+    0 1px 1px -1px rgba(22, 35, 43, 0.05);
   --elevation-2:
-    0 10px 25px -5px rgba(55, 48, 163, 0.10),
-    0 8px 10px -6px rgba(15, 23, 42, 0.04);
-  --elevation-3: 0 25px 50px -12px rgba(15, 23, 42, 0.15);
+    0 12px 28px -8px rgba(14, 79, 85, 0.16),
+    0 2px 4px rgba(22, 35, 43, 0.06);
+  --elevation-3: 0 28px 56px -16px rgba(12, 35, 40, 0.28);
   --elevation-chip:
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 1px 1px -1px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(22, 35, 43, 0.07),
+    0 1px 1px -1px rgba(22, 35, 43, 0.05);
   --elevation-segment:
-    0 2px 6px -2px rgba(55, 48, 163, 0.18),
-    0 1px 2px rgba(15, 23, 42, 0.06);
+    0 2px 6px -2px rgba(14, 79, 85, 0.2),
+    0 1px 2px rgba(22, 35, 43, 0.07);
   --elevation-halo: 0 0 0 3px var(--ring-halo);
 }
 
 .dark {
-  /* Tema oscuro: superficies azul noche, primario índigo claro y estados
-     accesibles sobre el lienzo. */
-  --background: #0b0d16;
-  --foreground: #e8eaf6;
-  --card: #141828;
-  --card-foreground: #e8eaf6;
-  --surface: #141828;
-  --surface-container-low: #181c2e;
-  --surface-container: #1d2238;
-  --surface-container-high: #252b45;
+  /* Tema oscuro: pizarra-petróleo diseñada para noche, no inversión del
+     claro. Superficies con escalón real y bordes que cargan la elevación. */
+  --background: #0c1417;
+  --foreground: #e7ece9;
+  --card: #121d21;
+  --card-foreground: #e7ece9;
+  --surface: #121d21;
+  --surface-container-low: #16242a;
+  --surface-container: #1b2c33;
+  --surface-container-high: #22363e;
 
-  --primary: #a5b4fc;
-  --primary-foreground: #141b4d;
-  --primary-hover: #c7d2fe;
-  --primary-soft: #1e2358;
-  --primary-soft-foreground: #c7d2fe;
+  --primary: #6cc5bf;
+  --primary-foreground: #082e31;
+  --primary-hover: #8bd6d0;
+  --primary-soft: #123c40;
+  --primary-soft-foreground: #a8e2dd;
 
-  --secondary: #818cf8;
-  --secondary-foreground: #0b1020;
-  --secondary-soft: #1e2358;
-  --accent: #fbbf24;
-  --accent-foreground: #2a1a00;
-  --accent-soft: #3a2a05;
-  --accent-soft-foreground: #fcd34d;
-  --destructive: #ffb4ab;
-  --destructive-foreground: #690005;
-  --destructive-soft: #4a1010;
-  --destructive-strong: #ffdad6;
-  --success: #4edea3;
-  --success-foreground: #6cf8bb;
-  --success-soft: #063a29;
-  --warning: #fbbf24;
-  --warning-foreground: #fcd34d;
-  --warning-soft: #3a2a05;
-  --info: #93c5fd;
-  --info-foreground: #bfdbfe;
-  --info-soft: #0b2f5c;
+  --secondary: #7cc1ba;
+  --secondary-foreground: #062a2c;
+  --secondary-soft: #143a3d;
+  --accent: #e9b44c;
+  --accent-foreground: #2a1c00;
+  --accent-soft: #3d2f0d;
+  --accent-soft-foreground: #f5cf7c;
+  --destructive: #f29287;
+  --destructive-foreground: #3d0703;
+  --destructive-soft: #3c1714;
+  --destructive-strong: #ffc4bc;
+  --success: #4fc796;
+  --success-foreground: #86e3bd;
+  --success-soft: #0e3327;
+  --warning: #e6b055;
+  --warning-foreground: #f2cb82;
+  --warning-soft: #3a2c0d;
+  --info: #86bfe6;
+  --info-foreground: #a9d3f0;
+  --info-soft: #122e42;
 
-  --muted: #1a1f33;
-  --muted-foreground: #a5aec8;
-  --border: #262c42;
-  --outline: #8892ad;
-  --outline-variant: #353d5a;
-  --input: #353d5a;
-  --ring: #a5b4fc;
-  --ring-halo: rgb(165 180 252 / 0.18);
-  --overlay: rgb(3 5 12 / 0.7);
+  --muted: #17252b;
+  --muted-foreground: #a6b6b9;
+  --border: #22343a;
+  --outline: #8ea1a5;
+  --outline-variant: #2e444c;
+  --input: #56747c;
+  --ring: #7fd2cc;
+  --ring-halo: rgb(127 210 204 / 0.22);
+  --overlay: rgb(3 8 10 / 0.72);
+  --scrollbar-thumb: #2e444c;
 
   --elevation-1:
-    0 1px 3px rgba(0, 0, 0, 0.4),
-    0 1px 2px -1px rgba(0, 0, 0, 0.3);
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.02) inset;
   --elevation-2:
-    0 10px 25px -5px rgba(0, 0, 0, 0.45),
-    0 8px 10px -6px rgba(0, 0, 0, 0.3);
-  --elevation-3: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    0 12px 28px -8px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  --elevation-3: 0 28px 60px -16px rgba(0, 0, 0, 0.7);
   --elevation-chip:
     0 1px 2px rgba(0, 0, 0, 0.5),
     0 1px 1px -1px rgba(0, 0, 0, 0.4);
@@ -285,13 +295,15 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-behavior: smooth;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: thin;
   }
 
   .dark {
     color-scheme: dark;
   }
 
-  /* Titulares y marca en Plus Jakarta Sans; la interfaz lo hereda del body. */
+  /* Titulares y marca en Public Sans; la interfaz lo hereda del body. */
   h1,
   h2,
   h3,
@@ -299,25 +311,23 @@
   h5,
   h6 {
     font-family: var(--font-brand);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
   body {
     background-color: var(--background);
-    /* Atmósfera: halo de marca muy tenue, sin gradiente de landing. */
-    background-image: radial-gradient(
-      1100px 520px at 100% -8%,
-      color-mix(in oklab, var(--primary) 5%, transparent),
-      transparent 62%
-    );
-    background-repeat: no-repeat;
     color: var(--foreground);
     min-height: 100vh;
     min-height: 100dvh;
     overscroll-behavior-y: contain;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     /* Sin callout (ventana) al mantener pulsado links/imágenes en iOS */
     -webkit-touch-callout: none;
+    caret-color: var(--primary);
   }
 
   /* En pantallas táctiles: inputs a 16px evita el auto-zoom de iOS al enfocar */
@@ -330,7 +340,8 @@
   }
 
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role='button']:not(:disabled),
+  summary {
     cursor: pointer;
   }
 
@@ -367,6 +378,24 @@
     overscroll-behavior: contain;
   }
 
+  /* Scrollbar discreto, del color del sistema, sin pista visible */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--outline);
+  }
+
   ::selection {
     background-color: var(--primary);
     color: var(--primary-foreground);
@@ -375,6 +404,12 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* Datos comparables: cifras tabulares por defecto en celdas y métricas */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -397,7 +432,7 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   }
 
-  /* Modal: entrada 160/200 ms, salida 140 ms. Solo transform y opacity. */
+  /* Modal: entrada 180 ms, salida 140 ms. Solo transform y opacity. */
   .modal-overlay {
     animation: modal-overlay-in 160ms ease-out both;
   }
@@ -405,14 +440,14 @@
     animation: modal-overlay-out 140ms ease-in both;
   }
   .modal-panel {
-    animation: modal-panel-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: modal-panel-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
   .modal-panel-out {
     animation: modal-panel-out 140ms ease-in both;
   }
   @media (max-width: 639px) {
     .modal-panel {
-      animation: modal-sheet-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+      animation: modal-sheet-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
     }
     .modal-panel-out {
       animation: modal-sheet-out 140ms ease-in both;
@@ -424,11 +459,11 @@
   }
 
   .page-enter {
-    animation: page-enter 0.35s ease-out;
+    animation: page-enter 0.2s ease-out both;
   }
 
   .card-enter {
-    animation: card-enter-in 0.5s ease-out both;
+    animation: card-enter-in 0.2s ease-out both;
   }
   @media (prefers-reduced-motion: no-preference) {
     .card-enter {
@@ -436,39 +471,35 @@
     }
   }
   .card-enter:nth-child(1) { animation-delay: 0ms; }
-  .card-enter:nth-child(2) { animation-delay: 80ms; }
-  .card-enter:nth-child(3) { animation-delay: 160ms; }
-  .card-enter:nth-child(4) { animation-delay: 240ms; }
-  .card-enter:nth-child(5) { animation-delay: 320ms; }
-  .card-enter:nth-child(n+6) { animation-delay: 400ms; }
+  .card-enter:nth-child(2) { animation-delay: 24ms; }
+  .card-enter:nth-child(3) { animation-delay: 48ms; }
+  .card-enter:nth-child(4) { animation-delay: 72ms; }
+  .card-enter:nth-child(5) { animation-delay: 96ms; }
+  .card-enter:nth-child(n+6) { animation-delay: 120ms; }
 
   /* Indicador deslizante de tabs: translate se calcula en el componente. */
   .tabs-indicator {
     transition:
-      transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
-      width 220ms cubic-bezier(0.32, 0.72, 0, 1);
+      transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      width 180ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  /* Atmósfera del shell y de tarjetas destacadas: malla radial índigo sobre
-     los tokens de marca. Decorativa y estática (sin movimiento). */
+  /* El sistema no usa mallas ni halos decorativos: la jerarquía viene de
+     superficies, bordes y tipografía. El nombre se conserva por compatibilidad. */
   .surface-glow {
-    background-image:
-      radial-gradient(
-        120% 110% at 100% 0%,
-        color-mix(in oklab, var(--primary) 7%, transparent),
-        transparent 62%
-      ),
-      radial-gradient(
-        90% 80% at 0% 100%,
-        color-mix(in oklab, var(--secondary) 5%, transparent),
-        transparent 72%
-      );
-    background-repeat: no-repeat;
+    background-image: none;
   }
 
   /* Halo de foco reutilizable para chips y segmentados. */
   .focus-halo {
     box-shadow: var(--elevation-halo);
+  }
+
+  /* Folio / identificador: mono con cifras tabulares para códigos y fechas */
+  .folio {
+    font-family: var(--font-code);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -485,7 +516,7 @@
 @keyframes modal-panel-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(6px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -500,7 +531,7 @@
   }
   to {
     opacity: 0;
-    transform: translateY(6px) scale(0.99);
+    transform: translateY(4px) scale(0.99);
   }
 }
 
@@ -527,21 +558,24 @@
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes skeleton-pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  50% { opacity: 0.55; }
 }
 
 @keyframes card-enter-in {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .modal-overlay,
   .modal-overlay-out,
   .modal-panel,
@@ -563,6 +597,14 @@
   }
   .tabs-indicator {
     transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -586,9 +628,11 @@ html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-
 
 
 /* Leaflet: superficies y tipografía alineadas a los tokens del tema. */
+/* La hoja de estilos de Leaflet declara "Helvetica Neue", Arial, Helvetica;
+   se sobrescribe con la tipografía del sistema para que el mapa use Public Sans. */
 .leaflet-container {
   background: var(--surface-container);
-  font-family: var(--font-ui);
+  font-family: var(--font-ui) !important;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {

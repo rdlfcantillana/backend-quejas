@@ -28,7 +28,6 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatCard } from '@/components/ui/StatCard';
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -66,7 +65,7 @@ import type { ComplaintAnalytics, Priority } from '@/types';
 const PRIORITY_BAR_CLASS: Record<Priority, string> = {
   ALTA: 'bg-destructive',
   MEDIA: 'bg-warning',
-  BAJA: 'bg-muted-foreground',
+  BAJA: 'bg-outline',
 };
 
 function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
@@ -78,8 +77,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
   const maxSerie = Math.max(1, ...data.serieUltimos14Dias.map((item) => item.count));
 
   return (
-    <section aria-label="Analítica" className="min-w-0">
-      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <section aria-label="Analítica" className="@container min-w-0">
+      <div className="mt-3 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 @5xl:grid-cols-6">
         <StatCard
           label="Vencidas"
           value={data.vencidas}
@@ -90,7 +89,7 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
           label="Anuladas"
           value={data.anuladas ?? 0}
           icon={Ban}
-          tone="cyan"
+          tone="neutral"
         />
         <StatCard
           label="Prioridad alta"
@@ -121,8 +120,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
       </div>
 
       <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="min-w-0 p-4 sm:p-6">
-          <h3 className="font-display text-headline-sm text-foreground">Quejas por tipo</h3>
+        <Card className="min-w-0 p-4 sm:p-5">
+          <h3 className="text-[0.9375rem] font-semibold text-foreground">Quejas por tipo</h3>
           {data.porTipo.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">Sin datos por tipo.</p>
           ) : (
@@ -136,11 +135,11 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
                     </span>
                   </div>
                   <div
-                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted"
+                    className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-container"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-2 rounded-full bg-primary"
+                      className="h-1.5 rounded-full bg-primary"
                       style={{ width: `${barPercent(item.count, maxTipo)}%` }}
                     />
                   </div>
@@ -150,8 +149,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
           )}
         </Card>
 
-        <Card className="min-w-0 p-4 sm:p-6">
-          <h3 className="font-display text-headline-sm text-foreground">
+        <Card className="min-w-0 p-4 sm:p-5">
+          <h3 className="text-[0.9375rem] font-semibold text-foreground">
             Quejas por prioridad
           </h3>
           <ul className="mt-4 space-y-3">
@@ -168,11 +167,11 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
                     </span>
                   </div>
                   <div
-                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted"
+                    className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-container"
                     aria-hidden="true"
                   >
                     <div
-                      className={`h-2 rounded-full ${PRIORITY_BAR_CLASS[priority]}`}
+                      className={`h-1.5 rounded-full ${PRIORITY_BAR_CLASS[priority]}`}
                       style={{ width: `${barPercent(count, maxPrioridad)}%` }}
                     />
                   </div>
@@ -183,42 +182,44 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
         </Card>
       </div>
 
-      <Card className="mt-4 min-w-0 p-4 sm:p-6">
-        <h3 className="font-display text-headline-sm text-foreground">Quejas por agente</h3>
+      <Card className="mt-4 min-w-0 p-4 sm:p-5">
+        <h3 className="text-[0.9375rem] font-semibold text-foreground">Quejas por agente</h3>
         {data.porAgente.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
             Ningún agente tiene quejas asignadas.
           </p>
         ) : (
-          <div className="mt-4 min-w-0 max-w-full">
-            <Table>
+          <div className="-mx-4 mt-3 min-w-0 max-w-full overflow-x-auto sm:-mx-5">
+            <table className="w-full min-w-[420px] border-collapse">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Agente</TableHead>
+                  <TableHead className="pl-4 sm:pl-5">Agente</TableHead>
                   <TableHead className="text-right">Asignadas</TableHead>
                   <TableHead className="text-right">Resueltas</TableHead>
-                  <TableHead className="text-right">Vencidas</TableHead>
+                  <TableHead className="pr-4 text-right sm:pr-5">Vencidas</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.porAgente.map((agent) => (
                   <TableRow key={agent.id}>
-                    <TableCell>{fullName(agent)}</TableCell>
+                    <TableCell className="pl-4 sm:pl-5">{fullName(agent)}</TableCell>
                     <TableCell className="text-right">{agent.asignadas}</TableCell>
                     <TableCell className="text-right">{agent.resueltas}</TableCell>
-                    <TableCell className="text-right">{agent.vencidas ?? 0}</TableCell>
+                    <TableCell className="pr-4 text-right sm:pr-5">
+                      {agent.vencidas ?? 0}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </table>
           </div>
         )}
       </Card>
 
       <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="min-w-0 p-4 sm:p-6">
+        <Card className="min-w-0 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="font-display text-headline-sm text-foreground">
+            <h3 className="text-[0.9375rem] font-semibold text-foreground">
               Sin asignar más antiguas
             </h3>
             <span className="text-xs tabular-nums text-muted-foreground">
@@ -237,15 +238,15 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
                   <li key={item.id}>
                     <Link
                       to={`/complaints/${item.id}`}
-                      className="flex flex-col gap-2 rounded-md py-3 transition-colors hover:bg-surface-container-low/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-2 rounded-md px-1 py-2.5 transition-colors hover:bg-surface-container-low/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between"
                     >
                       <span className="min-w-0">
                         <span className="block break-words text-sm font-medium text-foreground">
                           {truncate(item.description, 80)}
                         </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
+                        <span className="mt-1 block font-mono text-[0.6875rem] text-muted-foreground">
                           {formatDate(item.createdAt)} · Vence:{' '}
-                          {item.dueAt ? formatDate(item.dueAt) : '—'}
+                          {item.dueAt ? formatDate(item.dueAt) : '-'}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -262,8 +263,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
           )}
         </Card>
 
-        <Card className="min-w-0 p-4 sm:p-6">
-          <h3 className="font-display text-headline-sm text-foreground">
+        <Card className="min-w-0 p-4 sm:p-5">
+          <h3 className="text-[0.9375rem] font-semibold text-foreground">
             Top ciudadanos
           </h3>
           {(data.topCiudadanos ?? []).length === 0 ? (
@@ -292,14 +293,14 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
         </Card>
       </div>
 
-      <Card className="mt-4 min-w-0 p-4 sm:p-6">
-        <h3 className="font-display text-headline-sm text-foreground">
+      <Card className="mt-4 min-w-0 p-4 sm:p-5">
+        <h3 className="text-[0.9375rem] font-semibold text-foreground">
           Quejas en los últimos 14 días
         </h3>
         <div
           role="list"
           aria-label="Quejas creadas por día en los últimos 14 días"
-          className="mt-4 grid grid-cols-[repeat(7,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(14,minmax(0,1fr))]"
+          className="mt-4 grid grid-cols-[repeat(7,minmax(0,1fr))] gap-x-2 gap-y-4 sm:grid-cols-[repeat(14,minmax(0,1fr))]"
         >
           {data.serieUltimos14Dias.map((point) => (
             <div
@@ -307,28 +308,34 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
               role="listitem"
               className="flex min-w-0 flex-col items-center gap-1"
             >
-              <div className="flex h-24 w-full items-end justify-center">
+              <div className="flex h-24 w-full items-end justify-center border-b border-border">
                 <div
                   role="img"
                   aria-label={`${point.date}: ${point.count} quejas`}
                   className={
                     point.count > 0
-                      ? 'w-full max-w-6 rounded-t-sm bg-primary'
-                      : 'w-full max-w-6 rounded-t-sm bg-muted'
+                      ? 'w-full max-w-7 rounded-t-sm bg-primary'
+                      : 'w-full max-w-7 rounded-t-sm bg-surface-container'
                   }
                   style={{
                     height:
                       point.count > 0
-                        ? `${Math.max(4, barPercent(point.count, maxSerie))}%`
+                        ? `${Math.max(5, barPercent(point.count, maxSerie))}%`
                         : '2px',
                   }}
                 />
               </div>
               <span
                 aria-hidden="true"
-                className="hidden text-[0.625rem] tabular-nums text-muted-foreground sm:block"
+                className="hidden font-mono text-[0.625rem] leading-none tabular-nums text-muted-foreground sm:block"
               >
                 {shortDateLabel(point.date)}
+              </span>
+              <span
+                aria-hidden="true"
+                className="font-mono text-[0.625rem] font-medium leading-none tabular-nums text-foreground"
+              >
+                {point.count}
               </span>
             </div>
           ))}
@@ -406,7 +413,7 @@ export function DashboardPage() {
           onRetry={retryAll}
         />
       ) : (
-        <div className="grid-fluid gap-4 sm:grid-cols-2! lg:grid-cols-3! xl:grid-cols-6!">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <StatCard
             label="Total"
             value={stats?.total ?? 0}
@@ -467,7 +474,7 @@ export function DashboardPage() {
 
       {canManage && (
         <>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-display text-headline-md text-foreground">Analítica</h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <SegmentedControl
@@ -488,7 +495,7 @@ export function DashboardPage() {
             </div>
           </div>
           {analyticsQuery.isLoading ? (
-            <Card className="mt-4 p-4 sm:p-6">
+            <Card className="mt-4 p-4 sm:p-5">
               <LoadingState />
             </Card>
           ) : analyticsQuery.isError ? (
@@ -506,7 +513,7 @@ export function DashboardPage() {
       )}
 
       <Card className="mt-6 overflow-hidden">
-        <CardHeader className="border-b border-border pb-4">
+        <CardHeader className="border-b border-border pb-3 pt-4">
           <CardTitle>Últimas quejas</CardTitle>
         </CardHeader>
 

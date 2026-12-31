@@ -14,8 +14,8 @@ const dotTones: Record<DotTone, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'min-h-7 gap-1.5 px-2.5 text-[0.6875rem]',
-  md: 'min-h-8 gap-1.5 px-3 text-xs',
+  sm: 'min-h-7 gap-1.5 px-2.5 text-[0.6875rem] rounded-sm',
+  md: 'min-h-8 gap-1.5 px-2.5 text-xs',
 };
 
 export interface FilterChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -41,13 +41,13 @@ export function FilterChip({
       type="button"
       aria-pressed={active}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border font-semibold transition-colors',
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border font-semibold transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         'motion-reduce:transition-none',
         sizes[size],
         active
-          ? 'border-primary bg-primary text-primary-foreground shadow-chip'
-          : 'border-border bg-card text-muted-foreground hover:bg-surface-container-low hover:text-foreground',
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-outline-variant bg-card text-muted-foreground hover:border-outline hover:text-foreground',
         className,
       )}
       {...props}

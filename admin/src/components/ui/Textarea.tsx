@@ -13,7 +13,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       aria-invalid={error ? true : ariaInvalid}
       className={cn(
         fieldBase,
-        'min-h-[88px] py-2 leading-relaxed',
+        'min-h-[84px] py-2 leading-relaxed',
         error
           ? 'border-destructive focus:border-destructive focus:ring-destructive/30'
           : 'border-input aria-invalid:border-destructive aria-invalid:focus:ring-destructive/30',

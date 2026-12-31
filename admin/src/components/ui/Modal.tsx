@@ -208,7 +208,7 @@ export function Modal({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                  'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md',
                   iconTones[iconTone],
                 )}
               >
@@ -255,14 +255,14 @@ export function Modal({
           <div
             aria-hidden="true"
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-card to-transparent transition-opacity duration-150 motion-reduce:transition-none',
+              'pointer-events-none absolute inset-x-0 top-0 h-3 bg-linear-to-b from-card to-transparent transition-opacity duration-150 motion-reduce:transition-none',
               scrolled ? 'opacity-100' : 'opacity-0',
             )}
           />
           <div
             aria-hidden="true"
             className={cn(
-              'pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card to-transparent transition-opacity duration-150 motion-reduce:transition-none',
+              'pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-card to-transparent transition-opacity duration-150 motion-reduce:transition-none',
               moreBelow ? 'opacity-100' : 'opacity-0',
             )}
           />

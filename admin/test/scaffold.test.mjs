@@ -9,7 +9,7 @@ test('package.json fija scripts, deps del stack y nada de Next.js', () => {
   assert.equal(pkg.scripts.test, 'node --test "test/*.test.mjs"');
   assert.match(pkg.scripts.build, /tsc -b && vite build/);
   assert.equal(pkg.scripts.lint, 'oxlint --deny-warnings');
-  for (const dep of ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand', 'zod', 'react-hook-form', '@hookform/resolvers', 'axios', 'sonner', 'lucide-react', 'clsx', 'tailwind-merge', '@fontsource/plus-jakarta-sans']) {
+  for (const dep of ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand', 'zod', 'react-hook-form', '@hookform/resolvers', 'axios', 'sonner', 'lucide-react', 'clsx', 'tailwind-merge', '@fontsource/public-sans']) {
     assert.ok(pkg.dependencies[dep], `falta ${dep}`);
   }
   assert.equal(pkg.dependencies.next, undefined);

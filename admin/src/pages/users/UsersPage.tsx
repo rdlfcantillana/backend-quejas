@@ -407,7 +407,7 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
     />
   ) : (
     <>
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -417,7 +417,7 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
               <TableHead>Rol</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Último acceso</TableHead>
-              <TableHead>Creado</TableHead>
+              <TableHead className="hidden 2xl:table-cell">Creado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
@@ -429,18 +429,22 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
                   <TableCell className="font-medium">
                     {fullName(row)}
                   </TableCell>
-                  <TableCell>{row.ci}</TableCell>
-                  <TableCell>{row.email}</TableCell>
+                  <TableCell className="font-mono text-xs">{row.ci}</TableCell>
+                  <TableCell className="max-w-[15rem] truncate text-muted-foreground">
+                    {row.email}
+                  </TableCell>
                   <TableCell>
                     <Badge tone="primary">{roleLabel(row.role)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Badge tone={state.tone}>{state.label}</Badge>
                   </TableCell>
-                  <TableCell>
-                    {row.lastLoginAt ? formatDateTime(row.lastLoginAt) : '—'}
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {row.lastLoginAt ? formatDateTime(row.lastLoginAt) : '-'}
                   </TableCell>
-                  <TableCell>{formatDate(row.createdAt)}</TableCell>
+                  <TableCell className="hidden font-mono text-xs text-muted-foreground 2xl:table-cell">
+                    {formatDate(row.createdAt)}
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end">
                       <RowActionsMenu
@@ -456,11 +460,11 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
         </Table>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2.5 lg:hidden">
         {users.map((row) => {
           const state = accountState(row);
           return (
-            <Card key={row.id} className="p-4">
+            <Card key={row.id} className="p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="break-words text-sm font-semibold text-foreground">

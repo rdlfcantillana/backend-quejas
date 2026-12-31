@@ -115,11 +115,11 @@ export function StatusPipeline({
   return (
     <section
       aria-labelledby="complaint-status-heading"
-      className="min-w-0 p-4 sm:p-6"
+      className="min-w-0 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-label-caps uppercase text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Flujo de atención
           </p>
           <h2
@@ -153,7 +153,7 @@ export function StatusPipeline({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-label-md tabular-nums',
+                    'flex size-7 shrink-0 items-center justify-center rounded-md border-2 text-xs font-semibold tabular-nums',
                     isCurrent
                       ? cn(CURRENT_MARKER[step], 'ring-4 ring-ring-halo')
                       : isDone
@@ -193,7 +193,7 @@ export function StatusPipeline({
                 {isCurrent && (
                   <span
                     className={cn(
-                      'text-label-caps uppercase',
+                      'text-xs font-semibold',
                       CURRENT_TEXT[step],
                     )}
                   >

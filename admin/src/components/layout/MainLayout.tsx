@@ -18,7 +18,7 @@ export function MainLayout() {
   const orgName = useOrgName();
 
   useEffect(() => {
-    document.title = `${getPageTitle(location.pathname, role)} — ${orgName}`;
+    document.title = `${getPageTitle(location.pathname, role)} · ${orgName}`;
   }, [location.pathname, role, orgName]);
 
   useEffect(() => {
@@ -33,6 +33,12 @@ export function MainLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground supports-[height:100dvh]:h-[100dvh]">
+      <a
+        href="#contenido-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+      >
+        Saltar al contenido
+      </a>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header
@@ -41,10 +47,12 @@ export function MainLayout() {
           commandPaletteTriggerRef={paletteTriggerRef}
         />
         <main
+          id="contenido-principal"
+          tabIndex={-1}
           data-scroll-region
-          className="surface-glow flex-1 overflow-y-auto px-4 pb-8 pt-5 sm:px-6 lg:px-8"
+          className="flex-1 overflow-y-auto px-4 pb-8 pt-5 focus-visible:outline-none sm:px-6 lg:px-8"
         >
-          <div key={location.pathname} className="page-enter">
+          <div key={location.pathname} className="page-enter mx-auto w-full max-w-[1500px]">
             <Suspense fallback={<LoadingState />}>
               <Outlet />
             </Suspense>

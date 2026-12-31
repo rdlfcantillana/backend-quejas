@@ -13,7 +13,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       aria-invalid={error ? true : ariaInvalid}
       className={cn(
         fieldBase,
-        'h-[2.625rem] cursor-pointer py-2 pr-8',
+        'h-11 cursor-pointer py-2 pr-8 sm:h-[2.375rem]',
         error
           ? 'border-destructive focus:border-destructive focus:ring-destructive/30'
           : 'border-input aria-invalid:border-destructive aria-invalid:focus:ring-destructive/30',

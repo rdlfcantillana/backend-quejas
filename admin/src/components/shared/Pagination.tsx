@@ -56,7 +56,7 @@ export function Pagination({
       aria-label={`Página ${num}`}
       aria-current={num === page ? 'page' : undefined}
       className={cn(
-        'min-h-11 min-w-11 rounded-md font-semibold tabular-nums transition-colors sm:h-10 sm:w-10 sm:min-h-0 sm:min-w-0',
+        'min-h-11 min-w-11 rounded-md font-semibold tabular-nums transition-colors sm:h-8 sm:w-8 sm:min-h-0 sm:min-w-0',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none',
         num === page
           ? 'bg-primary text-primary-foreground'
@@ -101,7 +101,7 @@ export function Pagination({
       ) : (
         <>
           <p className="hidden text-sm text-muted-foreground sm:block">
-            <span className="tabular-nums">{total}</span> {totalLabel} · Página{' '}
+            <span className="tabular-nums">{total}</span> {totalLabel}. Página{' '}
             <span className="tabular-nums">{page}</span> de{' '}
             <span className="tabular-nums">{safeTotalPages}</span>
           </p>

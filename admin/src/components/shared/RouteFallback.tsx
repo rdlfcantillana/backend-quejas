@@ -3,7 +3,7 @@ import { Skeleton } from './Skeleton';
 export function RouteFallback() {
   return (
     <div
-      className="flex min-h-screen min-h-dvh items-start justify-center bg-background px-4 pb-16 pt-24 sm:pt-28"
+      className="flex min-h-dvh items-start justify-center bg-background px-4 pb-16 pt-24 sm:pt-28"
       role="status"
       aria-busy="true"
       aria-live="polite"

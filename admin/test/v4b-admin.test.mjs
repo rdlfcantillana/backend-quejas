@@ -126,8 +126,8 @@ test('PWA: manifest con campos requeridos e iconos PNG válidos 192 y 512', () =
   assert.equal(manifest.start_url, '/dashboard');
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.theme_color, '#3730a3');
-  assert.equal(manifest.background_color, '#f7f7fb');
+  assert.equal(manifest.theme_color, '#0e4f55');
+  assert.equal(manifest.background_color, '#f3f2ec');
   assert.ok(manifest.description.length > 10);
   const sizes = manifest.icons.map((icon) => icon.sizes);
   assert.ok(sizes.includes('192x192'));
@@ -178,7 +178,7 @@ test('PWA: registro solo en producción, con load y guard serviceWorker', () => 
   }
   const html = read('index.html');
   assert.ok(html.includes('<link rel="manifest" href="/manifest.webmanifest"'));
-  assert.ok(html.includes('<meta name="theme-color" content="#3730a3"'));
+  assert.ok(html.includes('<meta name="theme-color" content="#0e4f55"'));
   assert.ok(html.includes('/icon-192.png'));
 });
 

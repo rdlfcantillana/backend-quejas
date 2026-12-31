@@ -416,7 +416,7 @@ export function ComplaintDetailPage() {
         }
       />
 
-      <Card className="surface-glow p-4 sm:p-6">
+      <Card className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={statusBadgeTone(complaint.status)}>
             {statusLabel(complaint.status)}
@@ -457,7 +457,7 @@ export function ComplaintDetailPage() {
         <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
           <dl className="grid flex-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
             <div className="min-w-0">
-              <dt className="text-label-caps uppercase text-muted-foreground">
+              <dt className="text-xs font-medium text-muted-foreground">
                 Ciudadano
               </dt>
               <dd className="break-words font-medium text-foreground">
@@ -465,47 +465,47 @@ export function ComplaintDetailPage() {
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-label-caps uppercase text-muted-foreground">
+              <dt className="text-xs font-medium text-muted-foreground">
                 Creada
               </dt>
-              <dd className="tabular-nums text-foreground">
+              <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
                 {formatDateTime(complaint.createdAt)}
               </dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-label-caps uppercase text-muted-foreground">
+              <dt className="text-xs font-medium text-muted-foreground">
                 Actualizada
               </dt>
-              <dd className="tabular-nums text-foreground">
+              <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
                 {formatDateTime(complaint.updatedAt)}
               </dd>
             </div>
             {complaint.resolvedAt && (
               <div className="min-w-0">
-                <dt className="text-label-caps uppercase text-muted-foreground">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Resuelta
                 </dt>
-                <dd className="tabular-nums text-foreground">
+                <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
                   {formatDateTime(complaint.resolvedAt)}
                 </dd>
               </div>
             )}
             {complaint.cancelledAt && (
               <div className="min-w-0">
-                <dt className="text-label-caps uppercase text-muted-foreground">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Anulada
                 </dt>
-                <dd className="tabular-nums text-foreground">
+                <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
                   {formatDateTime(complaint.cancelledAt)}
                 </dd>
               </div>
             )}
             {(complaint.reopenedCount ?? 0) > 0 && (
               <div className="min-w-0">
-                <dt className="text-label-caps uppercase text-muted-foreground">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Reaperturas
                 </dt>
-                <dd className="tabular-nums text-foreground">
+                <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
                   {complaint.reopenedCount}
                 </dd>
               </div>
@@ -516,7 +516,7 @@ export function ComplaintDetailPage() {
             <div className="w-full shrink-0 lg:w-56">
               <label
                 htmlFor="complaint-priority"
-                className="mb-1.5 block text-label-caps uppercase text-muted-foreground"
+                className="mb-1.5 block text-xs font-medium text-muted-foreground"
               >
                 Prioridad
               </label>
@@ -551,7 +551,7 @@ export function ComplaintDetailPage() {
         </div>
       </Card>
 
-      <Card className="mt-4 overflow-hidden border-primary/25 p-0 shadow-overlay">
+      <Card className="mt-4 overflow-hidden p-0">
         <div className="grid md:grid-cols-2">
           <StatusPipeline
             status={complaint.status}
@@ -603,8 +603,8 @@ export function ComplaintDetailPage() {
         </div>
       </Card>
 
-      <Card className="mt-4 p-4 sm:p-6">
-        <h2 className="font-display text-headline-sm text-foreground">
+      <Card className="mt-4 p-4 sm:p-5">
+        <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Descripción
         </h2>
         <p className="mt-3 whitespace-pre-wrap break-words text-body-md leading-relaxed text-foreground">
@@ -612,7 +612,7 @@ export function ComplaintDetailPage() {
         </p>
 
         <div className="mt-5 border-t border-border pt-4">
-          <h2 className="font-display text-headline-sm text-foreground">
+          <h2 className="text-[0.9375rem] font-semibold text-foreground">
             Ubicación
           </h2>
           {hasLocation ? (
@@ -640,8 +640,8 @@ export function ComplaintDetailPage() {
         </div>
       </Card>
 
-      <Card className="mt-4 p-4 sm:p-6">
-        <h2 className="font-display text-headline-sm text-foreground">
+      <Card className="mt-4 p-4 sm:p-5">
+        <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Respuestas
         </h2>
 
@@ -659,7 +659,7 @@ export function ComplaintDetailPage() {
                 <p className="text-sm font-semibold text-foreground">
                   {fullName(response.createdBy)}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
                   {formatDateTime(response.createdAt)}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
@@ -798,8 +798,8 @@ export function ComplaintDetailPage() {
         )}
       </Card>
 
-      <Card className="mt-4 p-4 sm:p-6">
-        <h2 className="font-display text-headline-sm text-foreground">
+      <Card className="mt-4 p-4 sm:p-5">
+        <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Mensajes del ciudadano
         </h2>
 
@@ -839,7 +839,7 @@ export function ComplaintDetailPage() {
                 <p className="text-sm font-semibold text-foreground">
                   {fullName(message.author)}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
                   {formatDateTime(message.createdAt)}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
@@ -852,8 +852,8 @@ export function ComplaintDetailPage() {
       </Card>
 
       {complaint.rating != null && (
-        <Card className="mt-4 p-4 sm:p-6">
-          <h2 className="font-display text-headline-sm text-foreground">
+        <Card className="mt-4 p-4 sm:p-5">
+          <h2 className="text-[0.9375rem] font-semibold text-foreground">
             Calificación
           </h2>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -892,8 +892,8 @@ export function ComplaintDetailPage() {
         </Card>
       )}
 
-      <Card className="mt-4 p-4 sm:p-6">
-        <h2 className="font-display text-headline-sm text-foreground">
+      <Card className="mt-4 p-4 sm:p-5">
+        <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Historial
         </h2>
 
@@ -944,7 +944,7 @@ export function ComplaintDetailPage() {
                       {description}
                     </p>
                   )}
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
                     {entry.actor ? fullName(entry.actor) : 'Sistema'} ·{' '}
                     {formatDateTime(entry.createdAt)}
                   </p>

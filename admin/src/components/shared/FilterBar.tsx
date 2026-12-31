@@ -15,7 +15,7 @@ export function FilterBar({ search, filters, trailing, className }: FilterBarPro
   return (
     <Card
       className={cn(
-        'mb-6 flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center',
+        'mb-5 flex flex-col gap-2.5 border-border p-3 sm:flex-row sm:flex-wrap sm:items-center',
         className,
       )}
     >
@@ -67,7 +67,7 @@ export function SearchField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-11 pl-9 pr-11 sm:h-[2.625rem] [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 pl-9 pr-11 sm:h-[2.375rem] [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

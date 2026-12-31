@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { Card } from './Card';
 import { cn } from '@/lib/cn';
 
-export type StatCardTone = 'primary' | 'amber' | 'rose' | 'cyan';
+export type StatCardTone = 'primary' | 'amber' | 'rose' | 'cyan' | 'success' | 'neutral';
 
 const iconTones: Record<StatCardTone, string> = {
-  primary: 'bg-primary-soft text-primary-soft-foreground',
-  amber: 'bg-accent-soft text-accent-soft-foreground',
-  rose: 'bg-destructive-soft text-destructive-strong',
-  cyan: 'bg-info-soft text-info-foreground',
+  primary: 'text-primary',
+  amber: 'text-accent',
+  rose: 'text-destructive',
+  cyan: 'text-info',
+  success: 'text-success',
+  neutral: 'text-outline',
 };
 
 interface StatCardProps {
@@ -36,40 +38,32 @@ export function StatCard({
   const card = (
     <Card
       className={cn(
-        'card-enter p-4 sm:p-6',
+        'card-enter h-full p-4',
         to &&
-          'transition-shadow group-hover:shadow-overlay motion-reduce:transition-none',
+          'transition-[border-color,box-shadow] group-hover:border-outline-variant group-hover:shadow-overlay motion-reduce:transition-none',
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[0.8125rem] font-medium leading-tight text-muted-foreground">
-            {label}
-          </p>
-          {isLoading ? (
-            <div aria-hidden="true" className="skeleton mt-2 h-8 w-24 rounded-md bg-muted" />
-          ) : (
-            <p className="mt-2 break-words font-display text-[2rem] font-bold leading-none tracking-tight tabular-nums text-foreground">
-              {value}
-            </p>
-          )}
-        </div>
-
+      <div className="flex items-center gap-1.5">
         {Icon && (
-          <span
+          <Icon
+            size={15}
             aria-hidden="true"
-            className={cn(
-              'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
-              iconTones[tone],
-            )}
-          >
-            <Icon size={18} />
-          </span>
+            className={cn('shrink-0', iconTones[tone])}
+          />
         )}
+        <p className="min-w-0 text-[0.8125rem] font-medium leading-tight text-muted-foreground">
+          {label}
+        </p>
       </div>
-
-      {hint && <p className="mt-3.5 text-xs text-muted-foreground">{hint}</p>}
+      {isLoading ? (
+        <div aria-hidden="true" className="skeleton mt-2 h-7 w-20 rounded-sm bg-muted" />
+      ) : (
+        <p className="mt-1.5 break-words font-display text-[1.75rem] font-bold leading-none tracking-tight tabular-nums text-foreground">
+          {value}
+        </p>
+      )}
+      {hint && <p className="mt-2 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </Card>
   );
 
@@ -77,7 +71,7 @@ export function StatCard({
     return (
       <Link
         to={to}
-        className="group block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group block h-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {card}
       </Link>

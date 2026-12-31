@@ -20,16 +20,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'surface-glow flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card/60 px-6 py-14 text-center',
+        'flex flex-col items-center justify-center rounded-lg border border-dashed border-outline-variant bg-surface-container-low/50 px-6 py-12 text-center',
         className,
       )}
     >
-      <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground ring-4 ring-primary-soft/40">
-        <Icon size={24} aria-hidden="true" />
+      <span className="mb-3.5 flex size-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground">
+        <Icon size={20} aria-hidden="true" />
       </span>
       <h3 className="text-balance font-display text-headline-sm text-foreground">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-pretty text-body-md text-muted-foreground">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <p className="mt-1 max-w-sm text-pretty text-sm leading-snug text-muted-foreground">
+        {description}
+      </p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

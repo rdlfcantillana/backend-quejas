@@ -11,16 +11,17 @@ test('theme inline mapea todos los tokens', () => {
 
 test('paleta clara y oscura fijadas', () => {
   const [light, dark] = css.split('.dark');
-  for (const [k, v] of Object.entries({ background: '#f7f7fb', foreground: '#131a2a', primary: '#3730a3', 'primary-foreground': '#ffffff', accent: '#f59e0b', 'accent-foreground': '#3b2500', destructive: '#b91c1c', 'success-foreground': '#065f46', 'warning-foreground': '#92400e', 'info-foreground': '#1e3a8a', 'muted-foreground': '#4b5563', ring: '#3730a3' })) assert.ok(light.includes(`--${k}: ${v}`), `claro ${k}`);
-  for (const [k, v] of Object.entries({ background: '#0b0d16', foreground: '#e8eaf6', primary: '#a5b4fc', 'primary-foreground': '#141b4d', accent: '#fbbf24', 'success-foreground': '#6cf8bb', 'warning-foreground': '#fcd34d', 'info-foreground': '#bfdbfe', 'muted-foreground': '#a5aec8', ring: '#a5b4fc' })) assert.ok(dark.includes(`--${k}: ${v}`), `oscuro ${k}`);
+  for (const [k, v] of Object.entries({ background: '#eef0ea', foreground: '#16232b', primary: '#0e4f55', 'primary-foreground': '#ffffff', accent: '#c07a00', 'accent-foreground': '#2a1a00', destructive: '#a1231b', 'success-foreground': '#0b4f39', 'warning-foreground': '#6b4200', 'info-foreground': '#124a6d', 'muted-foreground': '#4a5a56', ring: '#0e4f55' })) assert.ok(light.includes(`--${k}: ${v}`), `claro ${k}`);
+  for (const [k, v] of Object.entries({ background: '#0c1417', foreground: '#e7ece9', primary: '#6cc5bf', 'primary-foreground': '#082e31', accent: '#e9b44c', 'success-foreground': '#86e3bd', 'warning-foreground': '#f2cb82', 'info-foreground': '#a9d3f0', 'muted-foreground': '#a6b6b9', ring: '#7fd2cc' })) assert.ok(dark.includes(`--${k}: ${v}`), `oscuro ${k}`);
 });
 
 test('escala, sombras, foco y movimiento reducido', () => {
-  for (const s of ['--radius-md: 10px', '--radius-2xl: 20px', '--text-headline-lg:', '--text-label-caps:', '--shadow-card', '--shadow-modal', '@keyframes modal-panel-in', ':focus-visible', 'outline: 2px solid var(--ring)', '@media (prefers-reduced-motion: reduce)', '.skeleton', '.page-enter', '.surface-glow', '--elevation-2']) assert.ok(css.includes(s), s);
+  for (const s of ['--radius-md: 6px', '--radius-2xl: 16px', '--text-headline-lg:', '--text-label-caps:', '--shadow-card', '--shadow-modal', '@keyframes modal-panel-in', ':focus-visible', 'outline: 2px solid var(--ring)', '@media (prefers-reduced-motion: reduce)', '.skeleton', '.page-enter', '.surface-glow', '--elevation-2']) assert.ok(css.includes(s), s);
   assert.ok(!css.includes('fonts.googleapis.com') && !css.includes('fonts.gstatic.com'));
 });
 
 test('fuente empaquetada y zod jitless', () => {
-  for (const w of ['400','500','600','700','800']) assert.ok(main.includes(`@fontsource/plus-jakarta-sans/${w}.css`));
+  for (const w of ['400','500','600','700','800']) assert.ok(main.includes(`@fontsource/public-sans/${w}.css`));
+  for (const w of ['400','500','600']) assert.ok(main.includes(`@fontsource/ibm-plex-mono/${w}.css`));
   assert.match(readFileSync(new URL('../src/lib/zod.ts', import.meta.url), 'utf8'), /z\.config\(\{ jitless: true \}\)/);
 });

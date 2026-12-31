@@ -15,7 +15,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex items-center justify-between gap-3 p-6 pb-4', className)} {...props} />
+    <div className={cn('flex items-center justify-between gap-3 p-5 pb-3', className)} {...props} />
   );
 }
 
@@ -29,13 +29,13 @@ export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingEle
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-6 pt-0', className)} {...props} />;
+  return <div className={cn('p-5 pt-0', className)} {...props} />;
 }
 
 export function CardEyebrow({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn('text-label-caps uppercase text-muted-foreground', className)}
+      className={cn('text-label-md font-semibold text-muted-foreground', className)}
       {...props}
     />
   );

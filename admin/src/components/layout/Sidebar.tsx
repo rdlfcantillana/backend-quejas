@@ -111,7 +111,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       >
         <div
           className={cn(
-            'flex min-h-16 items-center gap-2 border-b border-border px-4',
+            'flex min-h-14 items-center gap-2 border-b border-border px-3.5',
             rail && 'justify-center px-2',
           )}
         >
@@ -122,20 +122,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               aria-label={`${orgName}. Expandir menú`}
               aria-expanded={false}
               title={orgName}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               <Megaphone size={18} aria-hidden="true" />
             </button>
           ) : (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Megaphone size={18} aria-hidden="true" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Megaphone size={17} aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-display text-lg font-bold leading-5 tracking-tight text-foreground">
+                <span className="block truncate font-display text-[0.9375rem] font-bold leading-5 tracking-tight text-foreground">
                   {orgName}
                 </span>
-                <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">
+                <span className="block truncate text-[0.6875rem] font-medium leading-4 text-muted-foreground">
                   Panel administrativo
                 </span>
               </span>
@@ -158,7 +158,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         <nav
-          className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-2 py-4"
+          className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2 py-3.5"
           aria-label="Secciones"
         >
           {sections.map((section) => (
@@ -166,7 +166,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               {rail ? (
                 <div className="mx-auto mb-2 h-px w-6 bg-border" aria-hidden="true" />
               ) : (
-                <p className="px-3 pb-1.5 text-label-caps uppercase text-muted-foreground">
+                <p className="px-2.5 pb-1.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-muted-foreground">
                   {section.title}
                 </p>
               )}
@@ -178,33 +178,23 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                   title={rail ? link.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-9',
+                      'group relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors lg:min-h-8',
                       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                       'motion-reduce:transition-none',
                       rail && 'justify-center px-0',
                       isActive
-                        ? 'bg-primary-soft font-semibold text-primary-soft-foreground shadow-chip'
-                        : 'font-medium text-muted-foreground hover:bg-surface-container-low hover:text-foreground',
+                        ? 'bg-primary-soft font-semibold text-primary-soft-foreground'
+                        : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
                     )
                   }
                 >
-                  {({ isActive }) => (
+                  {() => (
                     <>
-                      <link.icon size={18} className="shrink-0" aria-hidden="true" />
+                      <link.icon size={16} className="shrink-0" aria-hidden="true" />
                       {rail ? (
                         <span className="sr-only">{link.label}</span>
                       ) : (
-                        <>
-                          <span className="truncate">{link.label}</span>
-                          {isActive && (
-                            <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                              <span
-                                className="size-1.5 shrink-0 rounded-full bg-primary"
-                                aria-hidden="true"
-                              />
-                            </span>
-                          )}
-                        </>
+                        <span className="truncate">{link.label}</span>
                       )}
                     </>
                   )}
@@ -217,12 +207,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <footer className="shrink-0 border-t border-border p-2 pb-[max(0.5rem,var(--safe-bottom))]">
           <div
             className={cn(
-              'flex items-center gap-2 rounded-lg px-1.5 py-1',
+              'flex items-center gap-2 rounded-md px-1.5 py-1',
               rail && 'justify-center px-0',
             )}
           >
             <span
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] font-bold text-primary-soft-foreground"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-[0.6875rem] font-bold text-primary-soft-foreground"
               aria-hidden="true"
             >
               {initials(fullName(user))}

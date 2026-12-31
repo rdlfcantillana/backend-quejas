@@ -36,7 +36,7 @@ export class ErrorBoundary extends Component<
         role="alert"
         className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center text-foreground"
       >
-        <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-destructive-soft text-destructive ring-4 ring-destructive/10">
+        <span className="mb-4 flex size-12 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
           <AlertTriangle size={24} aria-hidden="true" />
         </span>
         <h1 className="text-balance font-display text-headline-lg text-foreground">

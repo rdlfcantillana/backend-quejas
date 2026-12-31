@@ -109,7 +109,7 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-card/90 px-3 pt-safe backdrop-blur sm:px-6">
+      <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-card px-3 pt-safe sm:px-6">
       {onOpenMenu && (
         <Button
           variant="ghost"
@@ -124,7 +124,7 @@ export function Header({
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-headline-sm font-semibold text-foreground">
+        <p className="truncate text-[0.9375rem] font-semibold leading-5 text-foreground">
           {title}
         </p>
       </div>
@@ -147,10 +147,13 @@ export function Header({
             aria-label="Abrir búsqueda rápida"
             title="Buscar o ir a (⌘K)"
             aria-keyshortcuts="Meta+K Control+K"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9 sm:px-3"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-outline-variant bg-card px-2.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-8 sm:px-3"
           >
-            <Search size={16} aria-hidden="true" />
-            <kbd className="hidden font-sans text-xs font-semibold sm:inline">⌘K</kbd>
+            <Search size={15} aria-hidden="true" />
+            <span className="hidden text-[0.8125rem] font-medium sm:inline">Buscar</span>
+            <kbd className="hidden rounded-sm border border-border bg-surface-container-low px-1 font-sans text-[0.6875rem] font-semibold text-muted-foreground md:inline">
+              ⌘K
+            </kbd>
           </button>
         )}
 
@@ -164,11 +167,11 @@ export function Header({
             onClick={() => setMenuOpen((value) => !value)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="ml-0.5 flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9 sm:pl-1.5"
+            className="ml-0.5 flex min-h-11 items-center gap-1.5 rounded-md border border-transparent py-1 pl-1 pr-1.5 transition-colors hover:border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9 sm:pl-1.5"
           >
             <span
               aria-hidden="true"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] font-bold text-primary-soft-foreground"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-[0.6875rem] font-bold text-primary-soft-foreground"
             >
               {initials(fullName(user))}
             </span>
@@ -210,7 +213,7 @@ export function Header({
                   type="button"
                   role="menuitem"
                   onClick={openProfile}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-8"
                 >
                   <UserRound size={16} aria-hidden="true" className="text-muted-foreground" />
                   Mi perfil
@@ -219,7 +222,7 @@ export function Header({
                   type="button"
                   role="menuitem"
                   onClick={openChangePassword}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-8"
                 >
                   <KeyRound size={16} aria-hidden="true" className="text-muted-foreground" />
                   Cambiar contraseña
@@ -231,7 +234,7 @@ export function Header({
                   type="button"
                   role="menuitem"
                   onClick={() => void handleLogout()}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-destructive transition-colors hover:bg-destructive-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-destructive transition-colors hover:bg-destructive-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-8"
                 >
                   <LogOut size={16} aria-hidden="true" />
                   Cerrar sesión

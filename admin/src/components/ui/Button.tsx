@@ -14,23 +14,23 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover shadow-card hover:-translate-y-px motion-reduce:hover:translate-y-0',
+    'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover shadow-card',
   secondary:
-    'bg-card text-foreground border border-border hover:bg-muted active:bg-muted',
+    'bg-card text-foreground border border-outline-variant hover:bg-muted active:bg-surface-container',
   soft: 'bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/80 active:bg-primary-soft/70',
-  ghost: 'bg-transparent text-foreground hover:bg-muted active:bg-muted',
+  ghost: 'bg-transparent text-foreground hover:bg-muted active:bg-surface-container',
   destructive:
     'bg-destructive text-destructive-foreground hover:brightness-95 active:brightness-90',
   outline:
-    'border border-input bg-transparent text-foreground hover:bg-muted active:bg-muted',
+    'border border-input bg-transparent text-foreground hover:bg-muted active:bg-surface-container',
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-11 sm:min-h-9 px-3.5 text-sm gap-1.5 rounded-md',
-  md: 'min-h-11 sm:min-h-[2.625rem] px-5 text-sm gap-2 rounded-md',
-  lg: 'min-h-12 px-6 text-[0.9375rem] gap-2 rounded-md',
-  icon: 'min-h-11 sm:min-h-[2.625rem] w-11 sm:w-[2.625rem] rounded-md',
-  'icon-sm': 'min-h-11 sm:min-h-9 w-11 sm:w-9 rounded-md',
+  sm: 'min-h-11 sm:min-h-8 px-3 text-[0.8125rem] gap-1.5 rounded-md',
+  md: 'min-h-11 sm:min-h-[2.375rem] px-4 text-sm gap-2 rounded-md',
+  lg: 'min-h-12 px-5 text-[0.9375rem] gap-2 rounded-md',
+  icon: 'min-h-11 sm:min-h-[2.375rem] w-11 sm:w-[2.375rem] rounded-md',
+  'icon-sm': 'min-h-11 sm:min-h-8 w-11 sm:w-8 rounded-md',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -64,10 +64,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       aria-busy={isLoading || undefined}
       className={cn(
         'inline-flex select-none items-center justify-center font-semibold whitespace-nowrap',
-        'transition-[background-color,color,border-color,transform,box-shadow] duration-150',
+        'transition-[background-color,color,border-color,transform,box-shadow,filter] duration-150',
         'motion-reduce:transition-none',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        'active:scale-[0.99] active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none',
+        'active:translate-y-px disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none',
         variants[variant],
         sizes[size],
         className,
