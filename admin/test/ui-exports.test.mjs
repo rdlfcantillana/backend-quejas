@@ -19,7 +19,25 @@ const files = {
   'components/ui/StatCard.tsx': ['StatCard'],
   'components/ui/FilterChip.tsx': ['FilterChip'],
   'components/ui/SegmentedControl.tsx': ['SegmentedControl'],
+  'components/shared/ConfirmModal.tsx': ['ConfirmModal'],
+  'components/shared/EmptyState.tsx': ['EmptyState'],
+  'components/shared/ErrorState.tsx': ['ErrorState'],
+  'components/shared/LoadingState.tsx': ['LoadingState'],
+  'components/shared/Skeleton.tsx': ['Skeleton'],
+  'components/shared/Pagination.tsx': ['Pagination'],
+  'components/shared/FilterBar.tsx': ['FilterBar', 'SearchField', 'FilterCount'],
+  'components/shared/RowActionsMenu.tsx': ['RowActionsMenu'],
+  'components/shared/RouteFallback.tsx': ['RouteFallback'],
+  'hooks/useDebouncedValue.ts': ['useDebouncedValue'],
+  'hooks/usePagination.ts': ['usePagination'],
 };
+
+test('FilterBar no exporta FilterChip', () => {
+  const path = new URL('../src/components/shared/FilterBar.tsx', import.meta.url);
+  assert.ok(existsSync(path), 'falta components/shared/FilterBar.tsx');
+  const src = readFileSync(path, 'utf8');
+  assert.doesNotMatch(src, /export (function|const) FilterChip\b/);
+});
 
 for (const [file, names] of Object.entries(files)) {
   test(`exports de ${file}`, () => {
