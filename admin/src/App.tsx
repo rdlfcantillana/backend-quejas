@@ -10,6 +10,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { LoginPage } from '@/pages/login/LoginPage';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { RouteFallback } from '@/components/shared/RouteFallback';
 import { homePathForRole } from '@/lib/roles';
@@ -21,10 +22,6 @@ const NotFoundPage = lazy(() =>
 );
 
 // Stubs triviales hasta que cada tarea conecte su página real.
-function LoginPage() {
-  return <div className="page-enter" />;
-}
-
 function DashboardPage() {
   return null;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, KeyRound, LogOut, Menu, UserRound } from 'lucide-react';
 import { authApi } from '@/api/auth';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { fullName, initials } from '@/lib/format';
@@ -23,6 +24,7 @@ export function Header({ onOpenMenu }: HeaderProps) {
   const title = getPageTitle(location.pathname, user?.role);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -54,7 +56,7 @@ export function Header({ onOpenMenu }: HeaderProps) {
 
   const openChangePassword = () => {
     setMenuOpen(false);
-    navigate('/profile');
+    setChangePasswordOpen(true);
   };
 
   const handleLogout = async () => {
@@ -69,7 +71,8 @@ export function Header({ onOpenMenu }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-card/90 px-3 pt-safe backdrop-blur sm:px-6">
+    <>
+      <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-card/90 px-3 pt-safe backdrop-blur sm:px-6">
       {onOpenMenu && (
         <Button
           variant="ghost"
@@ -176,6 +179,13 @@ export function Header({ onOpenMenu }: HeaderProps) {
           )}
         </div>
       </div>
-    </header>
+      </header>
+
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        forced={false}
+        onClose={() => setChangePasswordOpen(false)}
+      />
+    </>
   );
 }
