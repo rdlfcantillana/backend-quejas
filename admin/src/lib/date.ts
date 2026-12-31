@@ -35,6 +35,26 @@ export function toDateInputValue(iso?: string | null): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Tiempo transcurrido desde una fecha ISO: "hace 5 min", "hace 2 h",
+ * "hace 1 día". Vacío si la fecha no es válida.
+ */
+export function formatElapsedSince(
+  iso?: string | null,
+  now: number = Date.now(),
+): string {
+  const date = parseDate(iso);
+  if (!date) return '';
+  const diff = Math.max(0, now - date.getTime());
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return 'hace menos de 1 min';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'hace 1 día' : `hace ${days} días`;
+}
+
 /** Etiqueta relativa para `UpdatedAgo`: "Actualizado hace X". */
 export function formatUpdatedAgo(
   timestamp?: number | null,

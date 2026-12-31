@@ -9,9 +9,6 @@ import {
   Pencil,
   Send,
   Star,
-  UserCheck,
-  UserMinus,
-  UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -27,8 +24,10 @@ import {
 import { listResponseTemplates } from '@/api/responseTemplates';
 import { getSeWorkload } from '@/api/users';
 import { AssignModal } from '@/components/complaints/AssignModal';
+import { AssignmentPanel } from '@/components/complaints/AssignmentPanel';
 import { DuplicateComplaintModal } from '@/components/complaints/DuplicateComplaintModal';
 import { EditComplaintModal } from '@/components/complaints/EditComplaintModal';
+import { StatusPipeline } from '@/components/complaints/StatusPipeline';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
@@ -44,11 +43,14 @@ import { getErrorMessage, getFieldErrors } from '@/lib/apiError';
 import { auditDescription } from '@/lib/audit';
 import {
   allowedStatusTransitions,
+  assignedAtFromHistory,
   canRespond,
   canUnassign,
   formatSla,
   isOverdue,
+  openWorkload,
   pickLeastLoadedAgent,
+  statusEnteredAt,
 } from '@/lib/complaints';
 import { formatDateTime } from '@/lib/date';
 import { fullName, truncate } from '@/lib/format';
@@ -80,12 +82,6 @@ function errorStatus(err: unknown): number | undefined {
     | null
     | undefined;
   return candidate?.response?.status;
-}
-
-function transitionLabel(next: ComplaintStatus): string {
-  if (next === 'EN_PROCESO') return 'Iniciar atención';
-  if (next === 'REALIZADO') return 'Marcar como realizado';
-  return statusLabel(next);
 }
 
 export function ComplaintDetailPage() {
@@ -321,14 +317,43 @@ export function ComplaintDetailPage() {
   const slaText = formatSla(complaint.dueAt);
   const isFinalized = complaint.status === 'REALIZADO';
   const leastLoaded = pickLeastLoadedAgent(workloadQuery.data ?? []);
-  const leastLoadedOpen = leastLoaded
-    ? leastLoaded.counts.PENDIENTE + leastLoaded.counts.EN_PROCESO
-    : 0;
+  const leastLoadedOpen = leastLoaded ? openWorkload(leastLoaded.counts) : 0;
   const alreadyLeastLoaded = Boolean(
     leastLoaded && complaint.assignedTo?.id === leastLoaded.id,
   );
   const templates = templatesQuery.data ?? [];
   const selectedTemplate = templates.find((item) => item.id === templateId);
+
+  const history = historyQuery.data ?? [];
+  const startedAt = statusEnteredAt(history, 'EN_PROCESO');
+  const realizedAt =
+    complaint.resolvedAt ?? statusEnteredAt(history, 'REALIZADO');
+  const assignedAt = assignedAtFromHistory(
+    history,
+    complaint.assignedTo?.id,
+  );
+  const assignedWorkload = complaint.assignedTo
+    ? (workloadQuery.data ?? []).find(
+        (agent) => agent.id === complaint.assignedTo?.id,
+      )
+    : undefined;
+  const assignedOpenCount = assignedWorkload
+    ? openWorkload(assignedWorkload.counts)
+    : null;
+
+  const handleTransition = (next: ComplaintStatus) => {
+    if (statusMutation.isPending) return;
+    setStatusError('');
+    statusMutation.mutate(next);
+  };
+
+  const handleSelectTransition = (value: string) => {
+    const next = value as ComplaintStatus | '';
+    if (!next || statusMutation.isPending) return;
+    setStatusValue(next);
+    setStatusError('');
+    statusMutation.mutate(next);
+  };
 
   const handleInsertTemplate = () => {
     if (!selectedTemplate) return;
@@ -380,7 +405,7 @@ export function ComplaintDetailPage() {
         }
       />
 
-      <Card className="p-4 sm:p-6">
+      <Card className="surface-glow p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={statusBadgeTone(complaint.status)}>
             {statusLabel(complaint.status)}
@@ -414,12 +439,59 @@ export function ComplaintDetailPage() {
           </p>
         )}
 
-        {canManage && (
-          <div className="mt-4 border-t border-border pt-4">
-            <div className="flex flex-col gap-1.5 sm:max-w-xs">
+        <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+          <dl className="grid flex-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+            <div className="min-w-0">
+              <dt className="text-label-caps uppercase text-muted-foreground">
+                Ciudadano
+              </dt>
+              <dd className="break-words font-medium text-foreground">
+                {fullName(complaint.createdBy)}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-label-caps uppercase text-muted-foreground">
+                Creada
+              </dt>
+              <dd className="tabular-nums text-foreground">
+                {formatDateTime(complaint.createdAt)}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-label-caps uppercase text-muted-foreground">
+                Actualizada
+              </dt>
+              <dd className="tabular-nums text-foreground">
+                {formatDateTime(complaint.updatedAt)}
+              </dd>
+            </div>
+            {complaint.resolvedAt && (
+              <div className="min-w-0">
+                <dt className="text-label-caps uppercase text-muted-foreground">
+                  Resuelta
+                </dt>
+                <dd className="tabular-nums text-foreground">
+                  {formatDateTime(complaint.resolvedAt)}
+                </dd>
+              </div>
+            )}
+            {(complaint.reopenedCount ?? 0) > 0 && (
+              <div className="min-w-0">
+                <dt className="text-label-caps uppercase text-muted-foreground">
+                  Reaperturas
+                </dt>
+                <dd className="tabular-nums text-foreground">
+                  {complaint.reopenedCount}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {canManage && (
+            <div className="w-full shrink-0 lg:w-56">
               <label
                 htmlFor="complaint-priority"
-                className="text-label-caps uppercase text-muted-foreground"
+                className="mb-1.5 block text-label-caps uppercase text-muted-foreground"
               >
                 Prioridad
               </label>
@@ -441,104 +513,67 @@ export function ComplaintDetailPage() {
                   </option>
                 ))}
               </Select>
+              {priorityError && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
+                >
+                  {priorityError}
+                </p>
+              )}
             </div>
-            {priorityError && (
-              <p
-                role="alert"
-                className="mt-2 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
-              >
-                {priorityError}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-          <p>
-            <span className="font-semibold text-foreground">Ciudadano:</span>{' '}
-            <span className="text-muted-foreground">
-              {fullName(complaint.createdBy)}
-            </span>
-          </p>
-          <p>
-            <span className="font-semibold text-foreground">Asignado a:</span>{' '}
-            <span className="text-muted-foreground">
-              {complaint.assignedTo
-                ? fullName(complaint.assignedTo)
-                : 'Sin asignar'}
-            </span>
-          </p>
-          <p>
-            <span className="font-semibold text-foreground">Creada:</span>{' '}
-            <span className="text-muted-foreground">
-              {formatDateTime(complaint.createdAt)}
-            </span>
-          </p>
-          <p>
-            <span className="font-semibold text-foreground">Actualizada:</span>{' '}
-            <span className="text-muted-foreground">
-              {formatDateTime(complaint.updatedAt)}
-            </span>
-          </p>
-          {complaint.resolvedAt && (
-            <p>
-              <span className="font-semibold text-foreground">Resuelta:</span>{' '}
-              <span className="text-muted-foreground">
-                {formatDateTime(complaint.resolvedAt)}
-              </span>
-            </p>
-          )}
-          {(complaint.reopenedCount ?? 0) > 0 && (
-            <p>
-              <span className="font-semibold text-foreground">Reaperturas:</span>{' '}
-              <span className="text-muted-foreground">
-                {complaint.reopenedCount}
-              </span>
-            </p>
           )}
         </div>
       </Card>
 
-      {complaint.rating != null && (
-        <Card className="mt-4 p-4 sm:p-6">
-          <h2 className="font-display text-headline-sm text-foreground">
-            Calificación
-          </h2>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span
-              role="img"
-              aria-label={`Calificación: ${complaint.rating} de 5 estrellas`}
-              className="inline-flex items-center gap-0.5"
-            >
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  size={18}
-                  aria-hidden="true"
-                  className={
-                    star <= complaint.rating!
-                      ? 'fill-accent text-accent'
-                      : 'text-muted-foreground'
-                  }
-                />
-              ))}
-            </span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
-              {complaint.rating} / 5
-            </span>
-            {complaint.ratedAt && (
-              <span className="text-xs text-muted-foreground">
-                {formatDateTime(complaint.ratedAt)}
-              </span>
-            )}
-          </div>
-          {complaint.ratingComment && (
-            <p className="mt-3 whitespace-pre-wrap break-words rounded-md border border-border bg-surface-container-low p-3.5 text-sm leading-relaxed text-foreground">
-              {complaint.ratingComment}
-            </p>
-          )}
-        </Card>
-      )}
+      <Card className="mt-4 overflow-hidden border-primary/25 p-0 shadow-overlay">
+        <div className="grid md:grid-cols-2">
+          <StatusPipeline
+            status={complaint.status}
+            createdAt={complaint.createdAt}
+            startedAt={startedAt}
+            resolvedAt={realizedAt}
+            dueAt={complaint.dueAt}
+            slaText={slaText}
+            overdue={overdue}
+            transitions={transitions}
+            isAdmin={isAdmin}
+            selectValue={statusValue}
+            pending={statusMutation.isPending}
+            pendingNext={
+              statusMutation.isPending
+                ? (statusMutation.variables ?? null)
+                : null
+            }
+            error={statusError}
+            onTransition={handleTransition}
+            onSelectTransition={handleSelectTransition}
+          />
+          <AssignmentPanel
+            assignedTo={complaint.assignedTo}
+            assignedAt={assignedAt}
+            assignedOpenCount={assignedOpenCount}
+            workloadLoading={workloadQuery.isLoading}
+            workloadError={workloadQuery.isError}
+            leastLoaded={leastLoaded}
+            leastLoadedOpen={leastLoadedOpen}
+            alreadyLeastLoaded={alreadyLeastLoaded}
+            isFinalized={isFinalized}
+            canUnassignNow={canUnassign(complaint.status)}
+            canManage={canManage}
+            leastPending={assignLeastMutation.isPending}
+            assignError={assignError}
+            onAssignClick={() => setAssignOpen(true)}
+            onUnassignClick={() => setUnassignOpen(true)}
+            onAssignLeast={() => {
+              if (!leastLoaded || assignLeastMutation.isPending) return;
+              setAssignError('');
+              assignLeastMutation.mutate(leastLoaded.id);
+            }}
+            onRetryWorkload={() => void workloadQuery.refetch()}
+          />
+        </div>
+      </Card>
 
       <Card className="mt-4 p-4 sm:p-6">
         <h2 className="font-display text-headline-sm text-foreground">
@@ -576,173 +611,6 @@ export function ComplaintDetailPage() {
           )}
         </div>
       </Card>
-
-      {canManage && (
-        <Card className="mt-4 p-4 sm:p-6">
-          <h2 className="font-display text-headline-sm text-foreground">
-            Asignación
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setAssignOpen(true)}
-              leftIcon={<UserPlus size={15} aria-hidden="true" />}
-            >
-              {complaint.assignedTo ? 'Reasignar' : 'Asignar'}
-            </Button>
-            {complaint.assignedTo && canUnassign(complaint.status) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setUnassignOpen(true)}
-                leftIcon={<UserMinus size={15} aria-hidden="true" />}
-              >
-                Desasignar
-              </Button>
-            )}
-          </div>
-
-          <div className="mt-4 border-t border-border pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  if (!leastLoaded || assignLeastMutation.isPending) return;
-                  setAssignError('');
-                  assignLeastMutation.mutate(leastLoaded.id);
-                }}
-                isLoading={assignLeastMutation.isPending}
-                disabled={
-                  !leastLoaded ||
-                  workloadQuery.isLoading ||
-                  workloadQuery.isError ||
-                  isFinalized ||
-                  alreadyLeastLoaded
-                }
-                leftIcon={<UserCheck size={15} aria-hidden="true" />}
-              >
-                Asignar al de menor carga
-              </Button>
-              {leastLoaded && (
-                <span className="text-xs text-muted-foreground">
-                  {fullName(leastLoaded)} · {leastLoadedOpen} abierta(s)
-                </span>
-              )}
-            </div>
-            {workloadQuery.isLoading && (
-              <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
-                Calculando carga…
-              </p>
-            )}
-            {workloadQuery.isError && (
-              <div
-                role="alert"
-                className="mt-2 flex flex-wrap items-center gap-2 text-sm text-destructive"
-              >
-                <span>No se pudo calcular la carga de los agentes.</span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void workloadQuery.refetch()}
-                >
-                  Reintentar
-                </Button>
-              </div>
-            )}
-            {!workloadQuery.isLoading &&
-              !workloadQuery.isError &&
-              !leastLoaded && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  No hay agentes SE activos.
-                </p>
-              )}
-            {alreadyLeastLoaded && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Ya está asignada al agente de menor carga.
-              </p>
-            )}
-            {isFinalized && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                La queja está finalizada; no se puede reasignar.
-              </p>
-            )}
-            {assignError && (
-              <p
-                role="alert"
-                className="mt-2 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
-              >
-                {assignError}
-              </p>
-            )}
-          </div>
-        </Card>
-      )}
-
-      {transitions.length > 0 && (
-        <Card className="mt-4 p-4 sm:p-6">
-          <h2 className="font-display text-headline-sm text-foreground">
-            Estado
-          </h2>
-
-          {role === 'ADMIN' ? (
-            <div className="mt-3 max-w-sm">
-              <Select
-                aria-label="Cambiar estado a…"
-                value={statusValue}
-                disabled={statusMutation.isPending}
-                onChange={(event) => {
-                  const next = event.target.value as ComplaintStatus | '';
-                  if (!next) return;
-                  setStatusValue(next);
-                  setStatusError('');
-                  statusMutation.mutate(next);
-                }}
-              >
-                <option value="" disabled>
-                  Cambiar estado a…
-                </option>
-                {transitions.map((next) => (
-                  <option key={next} value={next}>
-                    {statusLabel(next)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {transitions.map((next) => (
-                <Button
-                  key={next}
-                  size="sm"
-                  onClick={() => {
-                    setStatusError('');
-                    statusMutation.mutate(next);
-                  }}
-                  isLoading={
-                    statusMutation.isPending &&
-                    statusMutation.variables === next
-                  }
-                  disabled={statusMutation.isPending}
-                >
-                  {transitionLabel(next)}
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {statusError && (
-            <div
-              role="alert"
-              className="mt-3 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
-            >
-              {statusError}
-            </div>
-          )}
-        </Card>
-      )}
 
       <Card className="mt-4 p-4 sm:p-6">
         <h2 className="font-display text-headline-sm text-foreground">
@@ -940,6 +808,47 @@ export function ComplaintDetailPage() {
           </ul>
         )}
       </Card>
+
+      {complaint.rating != null && (
+        <Card className="mt-4 p-4 sm:p-6">
+          <h2 className="font-display text-headline-sm text-foreground">
+            Calificación
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span
+              role="img"
+              aria-label={`Calificación: ${complaint.rating} de 5 estrellas`}
+              className="inline-flex items-center gap-0.5"
+            >
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={18}
+                  aria-hidden="true"
+                  className={
+                    star <= complaint.rating!
+                      ? 'fill-accent text-accent'
+                      : 'text-muted-foreground'
+                  }
+                />
+              ))}
+            </span>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {complaint.rating} / 5
+            </span>
+            {complaint.ratedAt && (
+              <span className="text-xs text-muted-foreground">
+                {formatDateTime(complaint.ratedAt)}
+              </span>
+            )}
+          </div>
+          {complaint.ratingComment && (
+            <p className="mt-3 whitespace-pre-wrap break-words rounded-md border border-border bg-surface-container-low p-3.5 text-sm leading-relaxed text-foreground">
+              {complaint.ratingComment}
+            </p>
+          )}
+        </Card>
+      )}
 
       <Card className="mt-4 p-4 sm:p-6">
         <h2 className="font-display text-headline-sm text-foreground">

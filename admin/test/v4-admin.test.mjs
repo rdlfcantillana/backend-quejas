@@ -304,11 +304,21 @@ test('ComplaintDetailPage y modales: prioridad, SLA, edición, duplicado, planti
     'Insertar',
     'pickLeastLoadedAgent',
     'getSeWorkload',
-    'Asignar al de menor carga',
     'UpdatedAgo',
     'onDuplicated',
+    'StatusPipeline',
+    'AssignmentPanel',
   ]) {
     assert.ok(src.includes(token), `ComplaintDetailPage.tsx debe contener ${token}`);
+  }
+  const assignment = read('components/complaints/AssignmentPanel.tsx');
+  for (const token of [
+    'Asignar al de menor carga',
+    'Sin asignar',
+    'Desasignar',
+    'Reasignar',
+  ]) {
+    assert.ok(assignment.includes(token), `AssignmentPanel.tsx debe contener ${token}`);
   }
   const edit = read('components/complaints/EditComplaintModal.tsx');
   assert.ok(edit.includes('editComplaint'));

@@ -7,6 +7,103 @@ import type {
 
 const ALL_STATUSES: ComplaintStatus[] = ['PENDIENTE', 'EN_PROCESO', 'REALIZADO'];
 
+export interface HistoryEntryLike {
+  action: string;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+/** Etiqueta de la acción primaria de estado según el siguiente estado. */
+export function transitionLabel(next: ComplaintStatus): string {
+  if (next === 'EN_PROCESO') return 'Iniciar atención';
+  if (next === 'REALIZADO') return 'Marcar como realizada';
+  return statusLabelFallback(next);
+}
+
+function statusLabelFallback(status: ComplaintStatus): string {
+  switch (status) {
+    case 'PENDIENTE':
+      return 'Pendiente';
+    case 'EN_PROCESO':
+      return 'En proceso';
+    case 'REALIZADO':
+      return 'Realizado';
+    default:
+      return '';
+  }
+}
+
+/** Carga abierta de un agente SE: PENDIENTE + EN_PROCESO. */
+export function openWorkload(counts: Partial<Record<ComplaintStatus, number>>): number {
+  return (counts.PENDIENTE ?? 0) + (counts.EN_PROCESO ?? 0);
+}
+
+/** Texto de carga abierta con concordancia: "1 abierta" / "3 abiertas". */
+export function formatOpenWorkload(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return safe === 1 ? '1 abierta' : `${safe} abiertas`;
+}
+
+function entryDetails(entry: HistoryEntryLike): Record<string, unknown> | null {
+  const details = entry.details;
+  return details && typeof details === 'object' ? details : null;
+}
+
+function entryTimestamp(entry: HistoryEntryLike): number {
+  const time = Date.parse(entry.createdAt);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+/**
+ * Momento en que la queja entró al estado indicado según el historial
+ * (`complaint.status` o `complaint.reopen` con `details.to === status`).
+ * Si hay varias entradas, devuelve la más reciente.
+ */
+export function statusEnteredAt(
+  history: readonly HistoryEntryLike[] | null | undefined,
+  status: ComplaintStatus,
+): string | null {
+  if (!history || history.length === 0) return null;
+  let latest: HistoryEntryLike | null = null;
+  for (const entry of history) {
+    if (entry.action !== 'complaint.status' && entry.action !== 'complaint.reopen') {
+      continue;
+    }
+    const details = entryDetails(entry);
+    if (!details || details.to !== status) continue;
+    if (!latest || entryTimestamp(entry) >= entryTimestamp(latest)) latest = entry;
+  }
+  return latest ? latest.createdAt : null;
+}
+
+/**
+ * Momento de la asignación vigente: última entrada `complaint.assign`
+ * dirigida al agente actual, siempre que no exista una desasignación
+ * posterior. Devuelve `null` si no se puede determinar.
+ */
+export function assignedAtFromHistory(
+  history: readonly HistoryEntryLike[] | null | undefined,
+  assignedToId: string | null | undefined,
+): string | null {
+  if (!history || history.length === 0 || !assignedToId) return null;
+  let assignedAt: HistoryEntryLike | null = null;
+  let unassignedAfter = false;
+  const ordered = [...history].sort((a, b) => entryTimestamp(a) - entryTimestamp(b));
+  for (const entry of ordered) {
+    if (entry.action === 'complaint.assign') {
+      const details = entryDetails(entry);
+      if (details && details.assignedToId === assignedToId) {
+        assignedAt = entry;
+        unassignedAfter = false;
+      }
+    } else if (entry.action === 'complaint.unassign' && assignedAt) {
+      unassignedAfter = true;
+    }
+  }
+  if (!assignedAt || unassignedAfter) return null;
+  return assignedAt.createdAt;
+}
+
 const QUERY_FIELDS: (keyof ComplaintListParams)[] = [
   'page',
   'limit',
@@ -235,10 +332,8 @@ export function pickLeastLoadedAgent(
 ): SeWorkloadAgent | null {
   const active = agents.filter((agent) => agent.isActive !== false);
   if (active.length === 0) return null;
-  const openLoad = (agent: SeWorkloadAgent) =>
-    (agent.counts?.PENDIENTE ?? 0) + (agent.counts?.EN_PROCESO ?? 0);
   const sorted = [...active].sort((a, b) => {
-    const loadDiff = openLoad(a) - openLoad(b);
+    const loadDiff = openWorkload(a.counts ?? {}) - openWorkload(b.counts ?? {});
     if (loadDiff !== 0) return loadDiff;
     const nameDiff = `${a.name} ${a.lastname}`.localeCompare(
       `${b.name} ${b.lastname}`,

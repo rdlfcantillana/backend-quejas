@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { canRespond } from '../src/lib/complaints.ts';
+import { canRespond, transitionLabel } from '../src/lib/complaints.ts';
 
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
@@ -19,8 +19,24 @@ test('ComplaintDetailPage expone detalle, respuestas, enlace OSM y acciones SE',
     'refetchInterval: 60_000',
     "'Aún no hay respuestas para esta queja.'",
     "'Enviar respuesta'",
-    "'Iniciar atención'",
+    'StatusPipeline',
+    'AssignmentPanel',
   ]) {
     assert.ok(src.includes(token), `ComplaintDetailPage.tsx debe contener ${token}`);
   }
+  const pipeline = read('components/complaints/StatusPipeline.tsx');
+  for (const token of [
+    'transitionLabel',
+    'aria-label="Cambiar estado a…"',
+    "aria-current={isCurrent ? 'step' : undefined}",
+    'Actual',
+  ]) {
+    assert.ok(pipeline.includes(token), `StatusPipeline.tsx debe contener ${token}`);
+  }
+});
+
+test('transitionLabel: acciones primarias de estado', () => {
+  assert.equal(transitionLabel('EN_PROCESO'), 'Iniciar atención');
+  assert.equal(transitionLabel('REALIZADO'), 'Marcar como realizada');
+  assert.equal(transitionLabel('PENDIENTE'), 'Pendiente');
 });
