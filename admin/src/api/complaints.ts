@@ -132,10 +132,12 @@ export async function updateComplaintStatus(
 export async function addComplaintResponse(
   id: string,
   response: string,
+  options?: { silentError?: boolean },
 ): Promise<ComplaintResponseItem> {
   const res = await apiClient.post<ApiResponse<ComplaintResponseItem>>(
     `/complaints/${id}/responses`,
     { response },
+    options?.silentError ? { silentError: true } : undefined,
   );
   return res.data.data as ComplaintResponseItem;
 }

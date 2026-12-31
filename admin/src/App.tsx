@@ -29,11 +29,13 @@ const ComplaintsPage = lazy(() =>
   import('@/pages/complaints/ComplaintsPage').then((m) => ({ default: m.ComplaintsPage })),
 );
 
-// Stubs triviales hasta que cada tarea conecte su página real.
+const ComplaintDetailPage = lazy(() =>
+  import('@/pages/complaints/ComplaintDetailPage').then((m) => ({
+    default: m.ComplaintDetailPage,
+  })),
+);
 
-function ComplaintDetailPage() {
-  return null;
-}
+// Stubs triviales hasta que cada tarea conecte su página real.
 
 function UsersPage() {
   return null;
