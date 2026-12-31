@@ -26,6 +26,7 @@ import {
   AssignComplaintDto,
   BulkAssignComplaintsDto,
   BulkIdsDto,
+  CancelComplaintDto,
   CreateComplaintDto,
   CreateMessageDto,
   CreateResponseDto,
@@ -191,6 +192,16 @@ export class ComplaintsController {
   @Roles('CIUDADANO')
   reopen(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.complaintsService.reopen(id, user);
+  }
+
+  @Post(':id/cancel')
+  @Roles('ADMIN', 'SUPPORT')
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: CancelComplaintDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.cancel(id, dto, user);
   }
 
   @Post(':id/rating')

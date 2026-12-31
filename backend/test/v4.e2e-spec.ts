@@ -1175,7 +1175,7 @@ describe('v4 endpoints (e2e)', () => {
     expect(complaintsCsv.text.charCodeAt(0)).toBe(0xfeff);
     const complaintLines = complaintsCsv.text.slice(1).split('\n');
     expect(complaintLines[0]).toBe(
-      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
+      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida,motivo_anulacion',
     );
     const overdueRow = complaintLines.find((line) =>
       line.startsWith(overdueRows[0].id),

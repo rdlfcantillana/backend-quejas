@@ -154,6 +154,7 @@ describe('ComplaintsService v3', () => {
           status: 'EN_PROCESO',
           resolvedAt: null,
           reopenedCount: { increment: 1 },
+          dueAt: expect.any(Date),
         },
       });
       expect(audit.log).toHaveBeenCalledWith({
@@ -171,11 +172,16 @@ describe('ComplaintsService v3', () => {
       expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.updated', {
         complaintId: 'c1',
         status: 'EN_PROCESO',
+        dueAt: expect.any(Date),
       });
       expect(realtime.emitToUsers).toHaveBeenCalledWith(
         ['cit1', 'se1'],
         'complaint.updated',
-        { complaintId: 'c1', status: 'EN_PROCESO' },
+        {
+          complaintId: 'c1',
+          status: 'EN_PROCESO',
+          dueAt: expect.any(Date),
+        },
       );
       expect(result).toMatchObject({
         id: 'c1',
@@ -233,7 +239,11 @@ describe('ComplaintsService v3', () => {
       expect(realtime.emitToUsers).toHaveBeenCalledWith(
         ['cit1', null],
         'complaint.updated',
-        { complaintId: 'c1', status: 'EN_PROCESO' },
+        {
+          complaintId: 'c1',
+          status: 'EN_PROCESO',
+          dueAt: expect.any(Date),
+        },
       );
     });
   });
@@ -594,13 +604,13 @@ describe('ComplaintsService v3', () => {
       expect(result.content.startsWith('\uFEFF')).toBe(true);
       const lines = result.content.slice(1).split('\n');
       expect(lines[0]).toBe(
-        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
+        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida,motivo_anulacion',
       );
       expect(lines[1]).toBe(
-        'c1,"Tiene, coma y ""comillas"" y salto",Agua,REALIZADO,Ciu Dano,12345678,2026-12-01T10:00:00.000Z,Ana Agente,2026-12-02T12:00:00.000Z,5,2,MEDIA,no',
+        'c1,"Tiene, coma y ""comillas"" y salto",Agua,REALIZADO,Ciu Dano,12345678,2026-12-01T10:00:00.000Z,Ana Agente,2026-12-02T12:00:00.000Z,5,2,MEDIA,no,',
       );
       expect(lines[2]).toBe(
-        'c2,Sin comillas,Luz,PENDIENTE,Otro Ciudadano,87654321,2026-12-03T10:00:00.000Z,,,,0,MEDIA,no',
+        'c2,Sin comillas,Luz,PENDIENTE,Otro Ciudadano,87654321,2026-12-03T10:00:00.000Z,,,,0,MEDIA,no,',
       );
       expect(result.content).not.toMatch(/\r/);
     });
@@ -628,6 +638,7 @@ describe('ComplaintsService v3', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(4)
         .mockResolvedValueOnce(3)
+        .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(2)
         .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(2);
@@ -701,7 +712,9 @@ describe('ComplaintsService v3', () => {
         PENDIENTE: 3,
         EN_PROCESO: 4,
         REALIZADO: 3,
+        ANULADA: 1,
       });
+      expect(result.anuladas).toBe(1);
       expect(result.porPrioridad).toEqual({
         BAJA: 3,
         MEDIA: 5,

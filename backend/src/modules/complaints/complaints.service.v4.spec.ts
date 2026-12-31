@@ -92,12 +92,13 @@ function emptyAnalytics(
 ): ComplaintAnalytics {
   return {
     total: 0,
-    porEstado: { PENDIENTE: 0, EN_PROCESO: 0, REALIZADO: 0 },
+    porEstado: { PENDIENTE: 0, EN_PROCESO: 0, REALIZADO: 0, ANULADA: 0 },
     porPrioridad: { BAJA: 0, MEDIA: 0, ALTA: 0 },
     porTipo: [],
     promedioResolucionHoras: null,
     promedioCalificacion: null,
     totalCalificadas: 0,
+    anuladas: 0,
     reabiertas: 0,
     vencidas: 0,
     sinAsignar: { total: 0, masAntiguas: [] },
@@ -133,6 +134,7 @@ describe('complaints constants', () => {
     expect(isOverdue(past, 'PENDIENTE', null, now)).toBe(true);
     expect(isOverdue(past, 'EN_PROCESO', null, now)).toBe(true);
     expect(isOverdue(past, 'REALIZADO', null, now)).toBe(false);
+    expect(isOverdue(past, 'ANULADA', null, now)).toBe(false);
     expect(isOverdue(future, 'PENDIENTE', null, now)).toBe(false);
     expect(isOverdue(null, 'PENDIENTE', null, now)).toBe(false);
     expect(isOverdue(past, 'PENDIENTE', new Date(), now)).toBe(false);
@@ -627,7 +629,10 @@ describe('ComplaintsService v4', () => {
         assignedToId: null,
         createdById: 'cit1',
         dueAt: { lt: expect.any(Date) },
-        AND: [{ status: { not: 'REALIZADO' } }],
+        AND: [
+          { status: { not: 'ANULADA' } },
+          { status: { in: ['PENDIENTE', 'EN_PROCESO'] } },
+        ],
       });
       expect(args.orderBy).toEqual([{ priority: 'asc' }, { id: 'asc' }]);
       expect(args.select.priority).toBe(true);
@@ -671,7 +676,7 @@ describe('ComplaintsService v4', () => {
         deletedAt: null,
         priority: 'BAJA',
         dueAt: { lt: expect.any(Date) },
-        AND: [{ status: { not: 'REALIZADO' } }],
+        AND: [{ status: { in: ['PENDIENTE', 'EN_PROCESO'] } }],
       });
       expect(args.orderBy).toEqual([{ status: 'asc' }, { id: 'asc' }]);
     });
@@ -748,17 +753,20 @@ describe('ComplaintsService v4', () => {
         assignedToId: null,
         createdById: 'cit1',
         dueAt: { lt: expect.any(Date) },
-        AND: [{ status: { not: 'REALIZADO' } }],
+        AND: [
+          { status: { not: 'ANULADA' } },
+          { status: { in: ['PENDIENTE', 'EN_PROCESO'] } },
+        ],
       });
       const lines = result.content.slice(1).split('\n');
       expect(lines[0]).toBe(
-        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
+        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida,motivo_anulacion',
       );
       expect(lines[1]).toBe(
-        'c1,"Vencida con, coma",Agua,PENDIENTE,Ciu Dano,12345678,2026-12-29T10:00:00.000Z,,,,0,ALTA,sí',
+        'c1,"Vencida con, coma",Agua,PENDIENTE,Ciu Dano,12345678,2026-12-29T10:00:00.000Z,,,,0,ALTA,sí,',
       );
       expect(lines[2]).toBe(
-        'c2,Resuelta,Luz,REALIZADO,Otro Ciudadano,87654321,2026-12-29T10:00:00.000Z,,2026-12-30T10:00:00.000Z,5,0,BAJA,no',
+        'c2,Resuelta,Luz,REALIZADO,Otro Ciudadano,87654321,2026-12-29T10:00:00.000Z,,2026-12-30T10:00:00.000Z,5,0,BAJA,no,',
       );
     });
   });
@@ -814,7 +822,8 @@ describe('ComplaintsService v4', () => {
       const analyticsSpy = jest.spyOn(service, 'analytics').mockResolvedValue(
         emptyAnalytics({
           total: 10,
-          porEstado: { PENDIENTE: 3, EN_PROCESO: 4, REALIZADO: 3 },
+          porEstado: { PENDIENTE: 3, EN_PROCESO: 4, REALIZADO: 2, ANULADA: 1 },
+          anuladas: 1,
           porPrioridad: { BAJA: 3, MEDIA: 5, ALTA: 2 },
           porTipo: [{ id: 't1', name: 'Agua, potable', count: 4 }],
           vencidas: 1,
@@ -843,6 +852,8 @@ describe('ComplaintsService v4', () => {
       expect(lines[0]).toBe('clave,valor');
       expect(lines).toContain('total,10');
       expect(lines).toContain('vencidas,1');
+      expect(lines).toContain('realizado,2');
+      expect(lines).toContain('anuladas,1');
       expect(lines).toContain('Por tipo');
       expect(lines).toContain('id,nombre,total');
       expect(lines).toContain('t1,"Agua, potable",4');

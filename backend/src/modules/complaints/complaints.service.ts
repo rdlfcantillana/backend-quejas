@@ -1,6 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/client';
-import type { ComplaintStatus, Priority } from '../../../generated/client';
+import type {
+  CancelReason,
+  ComplaintStatus,
+  Priority,
+} from '../../../generated/client';
 import { PrismaService } from '../../config/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -17,6 +21,7 @@ import {
   AssignComplaintDto,
   BulkAssignComplaintsDto,
   BulkIdsDto,
+  CancelComplaintDto,
   CreateComplaintDto,
   CreateMessageDto,
   CreateResponseDto,
@@ -27,7 +32,11 @@ import {
   UpdateComplaintDto,
   UpdateComplaintStatusDto,
 } from './complaints.dto';
-import { computeDueAt, isOverdue } from './complaints.constants';
+import {
+  CANCEL_REASON_LABELS,
+  computeDueAt,
+  isOverdue,
+} from './complaints.constants';
 import {
   ALLOWED_SE_TRANSITIONS,
   ComplaintAnalytics,
@@ -68,6 +77,9 @@ const ADD_RESPONSE_SE_ONLY_MESSAGE =
 const DUPLICATE_SELF_MESSAGE =
   'No puedes marcar una queja como duplicada de sí misma';
 const ALREADY_DUPLICATE_MESSAGE = 'La queja ya fue marcada como duplicada';
+const CANCELLED_COMPLAINT_MESSAGE = 'La queja está anulada';
+const CANCEL_INVALID_STATUS_MESSAGE =
+  'Solo se puede anular una queja pendiente o en proceso';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPORT_MAX_ROWS = 5000;
@@ -85,6 +97,7 @@ const CSV_HEADERS = [
   'reabierta_veces',
   'prioridad',
   'vencida',
+  'motivo_anulacion',
 ];
 
 function round2(value: number): number {
@@ -123,6 +136,9 @@ const complaintListSelect = {
   ratingComment: true,
   ratedAt: true,
   resolvedAt: true,
+  cancelledAt: true,
+  cancelReason: true,
+  cancelNote: true,
   reopenedCount: true,
 } satisfies Prisma.ComplaintSelect;
 
@@ -167,6 +183,7 @@ const exportSelect = {
   dueAt: true,
   rating: true,
   reopenedCount: true,
+  cancelReason: true,
 } satisfies Prisma.ComplaintSelect;
 
 const myResponseSelect = {
@@ -208,6 +225,9 @@ interface ComplaintListRow {
   ratingComment: string | null;
   ratedAt: Date | null;
   resolvedAt: Date | null;
+  cancelledAt?: Date | null;
+  cancelReason?: CancelReason | null;
+  cancelNote?: string | null;
   reopenedCount: number;
   _count?: { responses: number };
 }
@@ -266,6 +286,9 @@ function toListItem(row: ComplaintListRow): ComplaintListItem {
     ratingComment: row.ratingComment ?? null,
     ratedAt: row.ratedAt ?? null,
     resolvedAt: row.resolvedAt ?? null,
+    cancelledAt: row.cancelledAt ?? null,
+    cancelReason: row.cancelReason ?? null,
+    cancelNote: row.cancelNote ?? null,
     reopenedCount: row.reopenedCount ?? 0,
   };
   if (row._count !== undefined) {
@@ -526,7 +549,7 @@ export class ComplaintsService {
     }
     if (query.overdue === true) {
       where.dueAt = { lt: new Date() };
-      where.AND = [{ status: { not: 'REALIZADO' } }];
+      where.AND = [{ status: { in: ['PENDIENTE', 'EN_PROCESO'] } }];
     }
 
     const orderBy = this.buildOrder(query);
@@ -553,25 +576,35 @@ export class ComplaintsService {
     if (user.role === 'SE') base.assignedToId = user.id;
 
     const sevenDaysAgo = new Date(Date.now() - SEVEN_DAYS_MS);
-    const [total, pendiente, enProceso, realizado, sinAsignar, ultimas7Dias] =
-      await Promise.all([
-        this.prisma.complaint.count({ where: base }),
-        this.prisma.complaint.count({
-          where: { ...base, status: 'PENDIENTE' },
-        }),
-        this.prisma.complaint.count({
-          where: { ...base, status: 'EN_PROCESO' },
-        }),
-        this.prisma.complaint.count({
-          where: { ...base, status: 'REALIZADO' },
-        }),
-        this.prisma.complaint.count({
-          where: { ...base, assignedToId: null },
-        }),
-        this.prisma.complaint.count({
-          where: { ...base, createdAt: { gte: sevenDaysAgo } },
-        }),
-      ]);
+    const [
+      total,
+      pendiente,
+      enProceso,
+      realizado,
+      anulada,
+      sinAsignar,
+      ultimas7Dias,
+    ] = await Promise.all([
+      this.prisma.complaint.count({ where: base }),
+      this.prisma.complaint.count({
+        where: { ...base, status: 'PENDIENTE' },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, status: 'EN_PROCESO' },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, status: 'REALIZADO' },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, status: 'ANULADA' },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, assignedToId: null, status: { not: 'ANULADA' } },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, createdAt: { gte: sevenDaysAgo } },
+      }),
+    ]);
 
     return {
       total,
@@ -579,6 +612,7 @@ export class ComplaintsService {
         PENDIENTE: pendiente,
         EN_PROCESO: enProceso,
         REALIZADO: realizado,
+        ANULADA: anulada,
       },
       sinAsignar,
       ultimas7Dias,
@@ -629,12 +663,15 @@ export class ComplaintsService {
       );
     }
 
+    const now = new Date();
+    const dueAt = computeDueAt(complaint.priority ?? 'MEDIA', now);
     await this.prisma.complaint.update({
       where: { id },
       data: {
         status: 'EN_PROCESO',
         resolvedAt: null,
         reopenedCount: { increment: 1 },
+        dueAt,
       },
     });
     await this.audit.log({
@@ -654,6 +691,60 @@ export class ComplaintsService {
     this.emitComplaintUpdated([complaint.createdById, complaint.assignedToId], {
       complaintId: id,
       status: 'EN_PROCESO',
+      dueAt,
+    });
+
+    return this.findOne(id, actor);
+  }
+
+  async cancel(
+    id: string,
+    dto: CancelComplaintDto,
+    actor: AuthenticatedUser,
+  ): Promise<ComplaintDetail> {
+    const complaint = await this.loadComplaint(id);
+    if (complaint.status !== 'PENDIENTE' && complaint.status !== 'EN_PROCESO') {
+      throw new AppException(
+        CANCEL_INVALID_STATUS_MESSAGE,
+        HttpStatus.CONFLICT,
+        {
+          code: ErrorCode.CONFLICT,
+        },
+      );
+    }
+
+    const reasonLabel = CANCEL_REASON_LABELS[dto.reason];
+    await this.prisma.complaint.update({
+      where: { id },
+      data: {
+        status: 'ANULADA',
+        cancelReason: dto.reason,
+        cancelNote: dto.note ?? null,
+        cancelledAt: new Date(),
+      },
+    });
+    await this.audit.log({
+      actorId: actor.id,
+      action: 'complaint.cancel',
+      entityType: 'Complaint',
+      entityId: id,
+      details: { from: complaint.status, reason: dto.reason },
+    });
+    await this.notifications.create({
+      userId: complaint.createdById,
+      complaintId: id,
+      message: NOTIFICATION_MESSAGES.cancelledForCitizen(reasonLabel),
+    });
+    if (complaint.assignedToId) {
+      await this.notifications.create({
+        userId: complaint.assignedToId,
+        complaintId: id,
+        message: NOTIFICATION_MESSAGES.cancelledForAssignee(reasonLabel),
+      });
+    }
+    this.emitComplaintUpdated([complaint.createdById, complaint.assignedToId], {
+      complaintId: id,
+      status: 'ANULADA',
     });
 
     return this.findOne(id, actor);
@@ -827,6 +918,8 @@ export class ComplaintsService {
       const priority: Priority =
         (row as { priority?: Priority }).priority ?? 'MEDIA';
       const dueAt = (row as { dueAt?: Date | null }).dueAt ?? null;
+      const cancelReason = (row as { cancelReason?: CancelReason | null })
+        .cancelReason;
       rowsOut.push([
         row.id,
         row.description,
@@ -847,6 +940,7 @@ export class ComplaintsService {
         row.reopenedCount,
         priority,
         isOverdue(dueAt, row.status, null, now) ? 'sí' : 'no',
+        cancelReason ? CANCEL_REASON_LABELS[cancelReason] : '',
       ]);
     }
     return {
@@ -869,6 +963,7 @@ export class ComplaintsService {
       pendiente,
       enProceso,
       realizado,
+      anulada,
       reabiertas,
       vencidas,
       sinAsignarTotal,
@@ -894,17 +989,20 @@ export class ComplaintsService {
         where: { ...base, status: 'REALIZADO' },
       }),
       this.prisma.complaint.count({
+        where: { ...base, status: 'ANULADA' },
+      }),
+      this.prisma.complaint.count({
         where: { ...base, reopenedCount: { gt: 0 } },
       }),
       this.prisma.complaint.count({
         where: {
           ...base,
-          status: { not: 'REALIZADO' },
+          status: { in: ['PENDIENTE', 'EN_PROCESO'] },
           dueAt: { lt: now },
         },
       }),
       this.prisma.complaint.count({
-        where: { ...base, assignedToId: null },
+        where: { ...base, assignedToId: null, status: { not: 'ANULADA' } },
       }),
       this.prisma.complaint.findMany({
         where: {
@@ -930,7 +1028,11 @@ export class ComplaintsService {
       }),
       this.prisma.complaint.groupBy({
         by: ['assignedToId'],
-        where: { ...base, assignedToId: { not: null } },
+        where: {
+          ...base,
+          assignedToId: { not: null },
+          status: { not: 'ANULADA' },
+        },
         _count: { _all: true },
       }),
       this.prisma.complaint.groupBy({
@@ -947,7 +1049,7 @@ export class ComplaintsService {
         where: {
           ...base,
           assignedToId: { not: null },
-          status: { not: 'REALIZADO' },
+          status: { in: ['PENDIENTE', 'EN_PROCESO'] },
           dueAt: { lt: now },
         },
         _count: { _all: true },
@@ -958,7 +1060,7 @@ export class ComplaintsService {
         _count: { _all: true },
       }),
       this.prisma.complaint.findMany({
-        where: { ...base, assignedToId: null },
+        where: { ...base, assignedToId: null, status: { not: 'ANULADA' } },
         select: {
           id: true,
           description: true,
@@ -1157,12 +1259,14 @@ export class ComplaintsService {
         PENDIENTE: pendiente,
         EN_PROCESO: enProceso,
         REALIZADO: realizado,
+        ANULADA: anulada,
       },
       porPrioridad,
       porTipo,
       promedioResolucionHoras,
       promedioCalificacion,
       totalCalificadas: ratings.length,
+      anuladas: anulada,
       reabiertas,
       vencidas,
       sinAsignar: {
@@ -1199,6 +1303,7 @@ export class ComplaintsService {
       ['pendientes', analytics.porEstado.PENDIENTE],
       ['en_proceso', analytics.porEstado.EN_PROCESO],
       ['realizado', analytics.porEstado.REALIZADO],
+      ['anuladas', analytics.anuladas],
       ['reabiertas', analytics.reabiertas],
       ['vencidas', analytics.vencidas],
       ['sin_asignar', analytics.sinAsignar.total],
@@ -1281,6 +1386,11 @@ export class ComplaintsService {
     }
 
     const complaint = await this.loadComplaint(id);
+    if (complaint.status === 'ANULADA') {
+      throw new AppException(CANCELLED_COMPLAINT_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
     const data: Prisma.ComplaintUncheckedUpdateInput = {};
 
     if (dto.description !== undefined) data.description = dto.description;
@@ -1346,6 +1456,11 @@ export class ComplaintsService {
     actor: AuthenticatedUser,
   ): Promise<ComplaintDetail> {
     const complaint = await this.loadComplaint(id);
+    if (complaint.status === 'ANULADA') {
+      throw new AppException(CANCELLED_COMPLAINT_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
     if (dto.duplicateOfId === id) {
       throw new AppException(DUPLICATE_SELF_MESSAGE, HttpStatus.BAD_REQUEST, {
         code: ErrorCode.VALIDATION_ERROR,
@@ -1424,6 +1539,7 @@ export class ComplaintsService {
     for (const complaint of complaints) {
       if (
         complaint.status === 'REALIZADO' ||
+        complaint.status === 'ANULADA' ||
         complaint.assignedToId === dto.assignedToId
       ) {
         continue;
@@ -1464,7 +1580,11 @@ export class ComplaintsService {
     });
     let updated = 0;
     for (const complaint of complaints) {
-      if (!complaint.assignedToId || complaint.status === 'REALIZADO') {
+      if (
+        !complaint.assignedToId ||
+        complaint.status === 'REALIZADO' ||
+        complaint.status === 'ANULADA'
+      ) {
         continue;
       }
       const previousAssigneeId = complaint.assignedToId;
@@ -1528,6 +1648,11 @@ export class ComplaintsService {
     actor: AuthenticatedUser,
   ): Promise<ComplaintDetail> {
     const complaint = await this.loadComplaint(id);
+    if (complaint.status === 'ANULADA') {
+      throw new AppException(CANCELLED_COMPLAINT_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
 
     const target = await this.prisma.user.findUnique({
       where: { id: dto.assignedToId },
@@ -1583,6 +1708,11 @@ export class ComplaintsService {
     actor: AuthenticatedUser,
   ): Promise<ComplaintDetail> {
     const complaint = await this.loadComplaint(id);
+    if (complaint.status === 'ANULADA') {
+      throw new AppException(CANCELLED_COMPLAINT_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
     if (!complaint.assignedToId) {
       throw new AppException(NOT_ASSIGNED_MESSAGE, HttpStatus.CONFLICT, {
         code: ErrorCode.CONFLICT,
@@ -1685,6 +1815,11 @@ export class ComplaintsService {
       );
     }
     const complaint = await this.loadComplaintForActor(id, actor);
+    if (complaint.status === 'ANULADA') {
+      throw new AppException(CANCELLED_COMPLAINT_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
     const response = await this.responsesService.create(id, dto, actor);
 
     if (complaint.status === 'PENDIENTE') {
@@ -1797,12 +1932,19 @@ export class ComplaintsService {
     if (query.unassigned === true) {
       where.assignedToId = null;
     }
+    const and: Prisma.ComplaintWhereInput[] = [];
+    if (query.unassigned === true) {
+      and.push({ status: { not: 'ANULADA' } });
+    }
     if (query.overdue === true) {
       where.dueAt = { lt: new Date() };
-      where.AND = [{ status: { not: 'REALIZADO' } }];
+      and.push({ status: { in: ['PENDIENTE', 'EN_PROCESO'] } });
     }
     if (query.q !== undefined && query.q.trim() !== '') {
       where.description = { contains: escapeLike(query.q.trim()) };
+    }
+    if (and.length > 0) {
+      where.AND = and;
     }
 
     let fromDate: Date | undefined;

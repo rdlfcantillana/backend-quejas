@@ -4,6 +4,7 @@ export const STATUS_LABELS: Record<ComplaintStatus, string> = {
   PENDIENTE: 'Pendiente',
   EN_PROCESO: 'En proceso',
   REALIZADO: 'Realizado',
+  ANULADA: 'Anulada',
 };
 
 export const NOTIFICATION_MESSAGES = {
@@ -19,4 +20,10 @@ export const NOTIFICATION_MESSAGES = {
     return `Nueva queja recibida: ${typeName}.`;
   },
   duplicated: 'Tu queja se marcó como duplicada de otra.',
+  cancelledForCitizen(reasonLabel: string): string {
+    return `Tu queja fue anulada: ${reasonLabel}.`;
+  },
+  cancelledForAssignee(reasonLabel: string): string {
+    return `La queja asignada fue anulada: ${reasonLabel}.`;
+  },
 };

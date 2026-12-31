@@ -19,6 +19,15 @@ enum ComplaintStatus {
   PENDIENTE
   EN_PROCESO
   REALIZADO
+  ANULADA
+}
+
+enum CancelReason {
+  DUPLICADA
+  NO_PROCEDE
+  FUERA_DE_ALCANCE
+  RETIRADA_POR_CIUDADANO
+  OTRO
 }
 
 enum Priority {
@@ -115,6 +124,9 @@ model Complaint {
   ratingComment String?             @db.Text
   ratedAt       DateTime?
   resolvedAt    DateTime?
+  cancelledAt   DateTime?
+  cancelReason  CancelReason?
+  cancelNote    String?             @db.Text
   reopenedCount Int                 @default(0)
   responses    ComplaintResponse[]
   notifications Notification[]

@@ -1,4 +1,8 @@
-import type { ComplaintStatus, Priority } from '../../../generated/client';
+import type {
+  CancelReason,
+  ComplaintStatus,
+  Priority,
+} from '../../../generated/client';
 
 export interface ComplaintTypeItem {
   id: string;
@@ -24,6 +28,9 @@ export interface ComplaintListItem {
   ratingComment: string | null;
   ratedAt: Date | null;
   resolvedAt: Date | null;
+  cancelledAt: Date | null;
+  cancelReason: CancelReason | null;
+  cancelNote: string | null;
   reopenedCount: number;
   responsesCount?: number;
 }
@@ -63,6 +70,7 @@ export interface ComplaintAnalytics {
   promedioResolucionHoras: number | null;
   promedioCalificacion: number | null;
   totalCalificadas: number;
+  anuladas: number;
   reabiertas: number;
   vencidas: number;
   sinAsignar: {
@@ -119,4 +127,5 @@ export const ALLOWED_SE_TRANSITIONS: Record<
   PENDIENTE: ['EN_PROCESO'],
   EN_PROCESO: ['REALIZADO'],
   REALIZADO: [],
+  ANULADA: [],
 };

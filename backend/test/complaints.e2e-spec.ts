@@ -373,14 +373,21 @@ describe('Complaints (e2e)', () => {
     });
 
     const whereBase = { deletedAt: null, assignedToId: seId };
-    const [total, pendiente, enProceso, realizado] = await Promise.all([
-      prisma.complaint.count({ where: whereBase }),
-      prisma.complaint.count({ where: { ...whereBase, status: 'PENDIENTE' } }),
-      prisma.complaint.count({
-        where: { ...whereBase, status: 'EN_PROCESO' },
-      }),
-      prisma.complaint.count({ where: { ...whereBase, status: 'REALIZADO' } }),
-    ]);
+    const [total, pendiente, enProceso, realizado, anulada] = await Promise.all(
+      [
+        prisma.complaint.count({ where: whereBase }),
+        prisma.complaint.count({
+          where: { ...whereBase, status: 'PENDIENTE' },
+        }),
+        prisma.complaint.count({
+          where: { ...whereBase, status: 'EN_PROCESO' },
+        }),
+        prisma.complaint.count({
+          where: { ...whereBase, status: 'REALIZADO' },
+        }),
+        prisma.complaint.count({ where: { ...whereBase, status: 'ANULADA' } }),
+      ],
+    );
 
     const res = await request(server())
       .get('/api/v1/complaints/stats')
@@ -395,6 +402,7 @@ describe('Complaints (e2e)', () => {
           PENDIENTE: pendiente,
           EN_PROCESO: enProceso,
           REALIZADO: realizado,
+          ANULADA: anulada,
         },
         sinAsignar: expect.any(Number),
         ultimas7Dias: expect.any(Number),

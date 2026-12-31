@@ -17,7 +17,11 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
-import { ComplaintStatus, Priority } from '../../../generated/client';
+import {
+  CancelReason,
+  ComplaintStatus,
+  Priority,
+} from '../../../generated/client';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 const COMPLAINT_SORTS = [
@@ -216,4 +220,14 @@ export class RateComplaintDto {
   @IsString()
   @MaxLength(500)
   comment?: string;
+}
+
+export class CancelComplaintDto {
+  @IsEnum(CancelReason)
+  reason: CancelReason;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }

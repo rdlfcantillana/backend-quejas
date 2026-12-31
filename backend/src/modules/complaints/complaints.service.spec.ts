@@ -327,6 +327,7 @@ describe('ComplaintsService', () => {
       .mockResolvedValueOnce(4)
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(5);
 
@@ -336,7 +337,7 @@ describe('ComplaintsService', () => {
 
       expect(result).toEqual({
         total: 10,
-        porEstado: { PENDIENTE: 4, EN_PROCESO: 3, REALIZADO: 3 },
+        porEstado: { PENDIENTE: 4, EN_PROCESO: 3, REALIZADO: 3, ANULADA: 1 },
         sinAsignar: 2,
         ultimas7Dias: 5,
       });
@@ -353,7 +354,14 @@ describe('ComplaintsService', () => {
         where: { deletedAt: null, status: 'REALIZADO' },
       });
       expect(prisma.complaint.count).toHaveBeenCalledWith({
-        where: { deletedAt: null, assignedToId: null },
+        where: { deletedAt: null, status: 'ANULADA' },
+      });
+      expect(prisma.complaint.count).toHaveBeenCalledWith({
+        where: {
+          deletedAt: null,
+          assignedToId: null,
+          status: { not: 'ANULADA' },
+        },
       });
       expect(prisma.complaint.count).toHaveBeenCalledWith({
         where: {
@@ -384,6 +392,7 @@ describe('ComplaintsService', () => {
     expect(calls).toContainEqual({
       deletedAt: null,
       assignedToId: null,
+      status: { not: 'ANULADA' },
     });
   });
 

@@ -426,7 +426,7 @@ describe('v3 endpoints (e2e)', () => {
     expect(res.text.charCodeAt(0)).toBe(0xfeff);
     const lines = res.text.slice(1).split('\n');
     expect(lines[0]).toBe(
-      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
+      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida,motivo_anulacion',
     );
     const row = lines.find((line) => line.startsWith(complaintId));
     expect(row).toBeDefined();
@@ -463,6 +463,7 @@ describe('v3 endpoints (e2e)', () => {
       PENDIENTE: expect.any(Number),
       EN_PROCESO: expect.any(Number),
       REALIZADO: expect.any(Number),
+      ANULADA: expect.any(Number),
     });
     expect(Array.isArray(data.porTipo)).toBe(true);
     for (const item of data.porTipo) {

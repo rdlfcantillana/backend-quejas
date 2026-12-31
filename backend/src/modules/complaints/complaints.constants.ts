@@ -1,4 +1,16 @@
-import type { ComplaintStatus, Priority } from '../../../generated/client';
+import type {
+  CancelReason,
+  ComplaintStatus,
+  Priority,
+} from '../../../generated/client';
+
+export const CANCEL_REASON_LABELS: Record<CancelReason, string> = {
+  DUPLICADA: 'Duplicada',
+  NO_PROCEDE: 'No procede',
+  FUERA_DE_ALCANCE: 'Fuera de alcance',
+  RETIRADA_POR_CIUDADANO: 'Retirada por el ciudadano',
+  OTRO: 'Otro',
+};
 
 export const SLA_HOURS: Record<Priority, number> = {
   ALTA: 24,
@@ -25,7 +37,7 @@ export function isOverdue(
     dueAt !== null &&
     dueAt !== undefined &&
     deletedAt === null &&
-    status !== 'REALIZADO' &&
+    (status === 'PENDIENTE' || status === 'EN_PROCESO') &&
     dueAt.getTime() < now.getTime()
   );
 }
