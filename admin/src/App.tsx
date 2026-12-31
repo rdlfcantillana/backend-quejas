@@ -45,11 +45,11 @@ const ComplaintTypesPage = lazy(() =>
   })),
 );
 
-// Stub trivial hasta que la Task 15 conecte su página real.
-
-function ProfilePage() {
-  return null;
-}
+const ProfilePage = lazy(() =>
+  import('@/pages/profile/ProfilePage').then((m) => ({
+    default: m.ProfilePage,
+  })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
