@@ -52,6 +52,7 @@ const SE_SECTIONS: NavSection[] = [
   {
     title: 'General',
     items: [
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/my-complaints', label: 'Mis quejas', icon: ClipboardList },
       { to: '/profile', label: 'Mi perfil', icon: UserRound },
     ],

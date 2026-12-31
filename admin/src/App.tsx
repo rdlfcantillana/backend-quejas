@@ -21,11 +21,11 @@ const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
 
-// Stubs triviales hasta que cada tarea conecte su página real.
-function DashboardPage() {
-  return null;
-}
+const DashboardPage = lazy(() =>
+  import('@/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
 
+// Stubs triviales hasta que cada tarea conecte su página real.
 function ComplaintsPage(_props: { mode?: 'all' | 'assigned' }) {
   return null;
 }

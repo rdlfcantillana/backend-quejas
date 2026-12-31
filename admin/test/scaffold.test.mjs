@@ -18,11 +18,11 @@ test('package.json fija scripts, deps del stack y nada de Next.js', () => {
   }
 });
 
-test('vite: alias @ y proxy /api a :4000', () => {
+test('vite: alias @ y proxy /api a :4010', () => {
   const cfg = read('vite.config.ts');
   assert.match(cfg, /'@':\s*path\.resolve\(__dirname, '\.\/src'\)/);
   assert.match(cfg, /'\/api':/);
-  assert.match(cfg, /http:\/\/localhost:4000/);
+  assert.match(cfg, /http:\/\/localhost:4010/);
   assert.match(cfg, /port:\s*5173/);
 });
 
