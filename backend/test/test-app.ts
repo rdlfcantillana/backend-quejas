@@ -6,13 +6,21 @@ import { PrismaModule } from '../src/config/prisma.module';
 import { AuthModule } from '../src/modules/auth/auth.module';
 import { AuditModule } from '../src/modules/audit/audit.module';
 import { UsersModule } from '../src/modules/users/users.module';
+import { ComplaintsModule } from '../src/modules/complaints/complaints.module';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 
 export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule, PrismaModule, AuthModule, AuditModule, UsersModule],
+    imports: [
+      AppModule,
+      PrismaModule,
+      AuthModule,
+      AuditModule,
+      UsersModule,
+      ComplaintsModule,
+    ],
   }).compile();
 
   const app = moduleRef.createNestApplication();
