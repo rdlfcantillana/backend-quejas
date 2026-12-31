@@ -63,6 +63,44 @@ export interface ComplaintResponseItem {
 
 export interface ComplaintDetail extends ComplaintListItem {
   responses: ComplaintResponseItem[];
+  rating: number | null;
+  ratingComment: string | null;
+  ratedAt: string | null;
+  resolvedAt: string | null;
+  reopenedCount: number;
+}
+
+export interface ComplaintHistoryItem {
+  id: string;
+  action: string;
+  actor: { id: string; name: string; lastname: string } | null;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface ComplaintMessageItem {
+  id: string;
+  body: string;
+  author: { id: string; name: string; lastname: string };
+  createdAt: string;
+}
+
+export interface ComplaintAnalytics {
+  total: number;
+  porEstado: Record<ComplaintStatus, number>;
+  porTipo: Array<{ id: string; name: string; count: number }>;
+  promedioResolucionHoras: number | null;
+  promedioCalificacion: number | null;
+  totalCalificadas: number;
+  reabiertas: number;
+  porAgente: Array<{
+    id: string;
+    name: string;
+    lastname: string;
+    asignadas: number;
+    resueltas: number;
+  }>;
+  serieUltimos14Dias: Array<{ date: string; count: number }>;
 }
 
 export interface ComplaintStats {

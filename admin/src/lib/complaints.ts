@@ -66,3 +66,81 @@ export function buildComplaintsQuery(params: ComplaintListParams): string {
   const query = search.toString();
   return query ? `?${query}` : '';
 }
+
+const DATE_INPUT_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Convierte los valores `YYYY-MM-DD` de los inputs date en ISO con inicio y
+ * fin del día local, que es lo que espera el backend (`@IsISO8601`) y evita
+ * que `to` deje fuera las quejas creadas ese mismo día.
+ */
+export function dateRangeParams(
+  from?: string | null,
+  to?: string | null,
+): { from?: string; to?: string } {
+  const result: { from?: string; to?: string } = {};
+
+  const parse = (value?: string | null): [number, number, number] | null => {
+    if (!value) return null;
+    const match = DATE_INPUT_RE.exec(value.trim());
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const probe = new Date(year, month - 1, day);
+    if (
+      probe.getFullYear() !== year ||
+      probe.getMonth() !== month - 1 ||
+      probe.getDate() !== day
+    ) {
+      return null;
+    }
+    return [year, month, day];
+  };
+
+  const fromParts = parse(from);
+  if (fromParts) {
+    const [year, month, day] = fromParts;
+    result.from = new Date(year, month - 1, day, 0, 0, 0, 0).toISOString();
+  }
+
+  const toParts = parse(to);
+  if (toParts) {
+    const [year, month, day] = toParts;
+    result.to = new Date(year, month - 1, day, 23, 59, 59, 999).toISOString();
+  }
+
+  return result;
+}
+
+/** Nombre local del CSV exportado: `quejas-YYYYMMDD.csv`. */
+export function exportFilename(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `quejas-${year}${month}${day}.csv`;
+}
+
+export const EXPORT_FILTER_FIELDS: (keyof ComplaintListParams)[] = [
+  'status',
+  'typeId',
+  'assignedToId',
+  'q',
+  'from',
+  'to',
+];
+
+/** Solo filtros con valor, para enviar a `/complaints/export`. */
+export function buildExportParams(
+  params: ComplaintListParams,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const field of EXPORT_FILTER_FIELDS) {
+    const raw = params[field];
+    if (raw === undefined || raw === null) continue;
+    const value = field === 'q' ? String(raw).trim() : String(raw);
+    if (value === '') continue;
+    result[field] = value;
+  }
+  return result;
+}

@@ -6,10 +6,11 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Eye, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { Download, Eye, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   deleteComplaint,
+  exportComplaintsCsv,
   getComplaintStats,
   getComplaintTypes,
   listAssignedComplaints,
@@ -29,8 +30,10 @@ import {
   type RowAction,
 } from '@/components/shared/RowActionsMenu';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FilterChip } from '@/components/ui/FilterChip';
+import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import {
@@ -43,7 +46,8 @@ import {
 } from '@/components/ui/Table';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePagination } from '@/hooks/usePagination';
-import { canUnassign } from '@/lib/complaints';
+import { getErrorMessage } from '@/lib/apiError';
+import { canUnassign, dateRangeParams, exportFilename } from '@/lib/complaints';
 import { formatDate } from '@/lib/date';
 import { fullName, truncate } from '@/lib/format';
 import { STATUS_LABELS, STATUS_ORDER, statusBadgeTone, statusLabel } from '@/lib/labels';
@@ -76,6 +80,9 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   const [assignedToId, setAssignedToId] = useState(
     () => searchParams.get('assignedToId') ?? '',
   );
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const [assignTarget, setAssignTarget] = useState<ComplaintListItem | null>(null);
   const [unassignTarget, setUnassignTarget] = useState<ComplaintListItem | null>(null);
@@ -90,6 +97,9 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   if (isAll) {
     params.typeId = typeId || undefined;
     params.assignedToId = assignedToId || undefined;
+    const range = dateRangeParams(fromDate, toDate);
+    params.from = range.from;
+    params.to = range.to;
   }
 
   const listQuery = useQuery({
@@ -145,6 +155,27 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   }, [meta, page, setPage]);
 
   const resetPage = () => setPage(1);
+
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const blob = await exportComplaintsCsv(params);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exportFilename();
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('CSV exportado');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const actionsFor = (complaint: ComplaintListItem): RowAction[] => {
     const actions: RowAction[] = [
@@ -408,11 +439,68 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                     </option>
                   ))}
                 </Select>
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="complaints-from"
+                    className="shrink-0 text-xs font-medium text-muted-foreground"
+                  >
+                    Desde
+                  </label>
+                  <Input
+                    id="complaints-from"
+                    type="date"
+                    value={fromDate}
+                    max={toDate || undefined}
+                    onChange={(event) => {
+                      setFromDate(event.target.value);
+                      resetPage();
+                    }}
+                    className="sm:w-40"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="complaints-to"
+                    className="shrink-0 text-xs font-medium text-muted-foreground"
+                  >
+                    Hasta
+                  </label>
+                  <Input
+                    id="complaints-to"
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    onChange={(event) => {
+                      setToDate(event.target.value);
+                      resetPage();
+                    }}
+                    className="sm:w-40"
+                  />
+                </div>
               </>
             )}
           </>
         }
-        trailing={meta ? <FilterCount>{meta.total} quejas</FilterCount> : undefined}
+        trailing={
+          meta || isAll ? (
+            <>
+              {meta && <FilterCount>{meta.total} quejas</FilterCount>}
+              {isAll && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleExport()}
+                  isLoading={exporting}
+                  leftIcon={<Download size={15} aria-hidden="true" />}
+                >
+                  Exportar CSV
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
       />
 
       {listContent}

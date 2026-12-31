@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  getUnreadCount,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -28,9 +29,20 @@ export function NotificationBell() {
     refetchInterval: 60_000,
   });
 
+  const unreadQuery = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: getUnreadCount,
+    refetchInterval: 60_000,
+  });
+
   const notifications = notificationsQuery.data?.data ?? [];
   const visibleNotifications = notifications.slice(0, MAX_VISIBLE_NOTIFICATIONS);
-  const unreadCount = notifications.filter((item) => !item.read).length;
+  const unreadCount = unreadQuery.data ?? 0;
+
+  const invalidateUnread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['notifications-unread'] });
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  };
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => markNotificationRead(id),
@@ -44,7 +56,7 @@ export function NotificationBell() {
           ),
         };
       });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      invalidateUnread();
     },
   });
 
@@ -58,7 +70,7 @@ export function NotificationBell() {
           data: current.data.map((item) => ({ ...item, read: true })),
         };
       });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      invalidateUnread();
       toast.success('Notificaciones marcadas como leídas');
     },
   });

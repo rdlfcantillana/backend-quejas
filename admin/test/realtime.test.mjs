@@ -9,13 +9,16 @@ import {
   SOCKET_AUTH_REFRESH_MIN_INTERVAL_MS,
 } from '../src/lib/realtime.ts';
 
-test('complaint.created invalida la familia complaints', () => {
-  assert.deepEqual(eventToQueryKeys('complaint.created'), [['complaints']]);
+const COMPLAINT_KEYS = [['complaints'], ['complaint'], ['analytics']];
+
+test('complaint.created invalida complaints, detalle/historial y analytics', () => {
+  assert.deepEqual(eventToQueryKeys('complaint.created'), COMPLAINT_KEYS);
 });
 
-test('complaint.updated y complaint.response.created invalidan complaints', () => {
-  assert.deepEqual(eventToQueryKeys('complaint.updated'), [['complaints']]);
-  assert.deepEqual(eventToQueryKeys('complaint.response.created'), [['complaints']]);
+test('complaint.updated, response.created y message.created invalidan quejas y analytics', () => {
+  assert.deepEqual(eventToQueryKeys('complaint.updated'), COMPLAINT_KEYS);
+  assert.deepEqual(eventToQueryKeys('complaint.response.created'), COMPLAINT_KEYS);
+  assert.deepEqual(eventToQueryKeys('complaint.message.created'), COMPLAINT_KEYS);
 });
 
 test('complaint-type.changed invalida tipos y quejas', () => {
@@ -25,19 +28,23 @@ test('complaint-type.changed invalida tipos y quejas', () => {
   ]);
 });
 
-test('notification.created invalida la campana de notificaciones', () => {
-  assert.deepEqual(eventToQueryKeys('notification.created'), [['notifications']]);
+test('notification.created invalida la campana y el contador de no leídas', () => {
+  assert.deepEqual(eventToQueryKeys('notification.created'), [
+    ['notifications'],
+    ['notifications-unread'],
+  ]);
 });
 
 test('evento desconocido devuelve lista vacía', () => {
   assert.deepEqual(eventToQueryKeys('otro.evento'), []);
 });
 
-test('el catálogo cubre los cinco eventos del contrato', () => {
+test('el catálogo cubre los seis eventos del contrato', () => {
   assert.deepEqual([...REALTIME_EVENTS], [
     'complaint.created',
     'complaint.updated',
     'complaint.response.created',
+    'complaint.message.created',
     'complaint-type.changed',
     'notification.created',
   ]);

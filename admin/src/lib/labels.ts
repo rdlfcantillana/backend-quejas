@@ -49,3 +49,19 @@ export function statusLabel(status?: string | null): string {
   if (!status || !(status in STATUS_LABELS)) return '—';
   return STATUS_LABELS[status as ComplaintStatus];
 }
+
+export const HISTORY_ACTION_LABELS: Record<string, string> = {
+  'complaint.status': 'Estado cambiado',
+  'complaint.assign': 'Asignada a un agente',
+  'complaint.unassign': 'Desasignada',
+  'complaint.response': 'Respuesta enviada',
+  'complaint.reopen': 'Reabierta por el ciudadano',
+  'complaint.message': 'Mensaje del ciudadano',
+  'complaint.rating': 'Calificación del ciudadano',
+  'complaint.delete': 'Queja eliminada',
+};
+
+export function historyActionLabel(action?: string | null): string {
+  if (!action) return '';
+  return HISTORY_ACTION_LABELS[action] ?? action;
+}

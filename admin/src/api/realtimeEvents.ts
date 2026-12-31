@@ -2,6 +2,7 @@ export const REALTIME_EVENTS = [
   'complaint.created',
   'complaint.updated',
   'complaint.response.created',
+  'complaint.message.created',
   'complaint-type.changed',
   'notification.created',
 ] as const;
@@ -18,11 +19,12 @@ export function eventToQueryKeys(event: string): string[][] {
     case 'complaint.created':
     case 'complaint.updated':
     case 'complaint.response.created':
-      return [['complaints']];
+    case 'complaint.message.created':
+      return [['complaints'], ['complaint'], ['analytics']];
     case 'complaint-type.changed':
       return [['complaint-types'], ['complaints']];
     case 'notification.created':
-      return [['notifications']];
+      return [['notifications'], ['notifications-unread']];
     default:
       return [];
   }

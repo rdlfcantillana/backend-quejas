@@ -1,10 +1,13 @@
 import apiClient from '@/api/client';
-import { buildComplaintsQuery } from '@/lib/complaints';
+import { buildComplaintsQuery, buildExportParams } from '@/lib/complaints';
 import type {
   ApiResponse,
+  ComplaintAnalytics,
   ComplaintDetail,
+  ComplaintHistoryItem,
   ComplaintListItem,
   ComplaintListParams,
+  ComplaintMessageItem,
   ComplaintStats,
   ComplaintStatus,
   ComplaintType,
@@ -156,4 +159,40 @@ export async function addComplaintResponse(
 
 export async function deleteComplaint(id: string): Promise<void> {
   await apiClient.delete<ApiResponse<void>>(`/complaints/${id}`);
+}
+
+export async function getComplaintHistory(
+  id: string,
+): Promise<ComplaintHistoryItem[]> {
+  const res = await apiClient.get<ApiResponse<ComplaintHistoryItem[]>>(
+    `/complaints/${id}/history`,
+  );
+  return res.data.data ?? [];
+}
+
+export async function getComplaintMessages(
+  id: string,
+): Promise<ComplaintMessageItem[]> {
+  const res = await apiClient.get<ApiResponse<ComplaintMessageItem[]>>(
+    `/complaints/${id}/messages`,
+  );
+  return res.data.data ?? [];
+}
+
+export async function getComplaintAnalytics(): Promise<ComplaintAnalytics> {
+  const res = await apiClient.get<ApiResponse<ComplaintAnalytics>>(
+    '/complaints/analytics',
+  );
+  return res.data.data as ComplaintAnalytics;
+}
+
+export async function exportComplaintsCsv(
+  params: ComplaintListParams = {},
+): Promise<Blob> {
+  const res = await apiClient.get<Blob>('/complaints/export', {
+    params: buildExportParams(params),
+    responseType: 'blob',
+    silentError: true,
+  });
+  return res.data;
 }

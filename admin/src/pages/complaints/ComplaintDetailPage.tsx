@@ -6,6 +6,7 @@ import {
   ExternalLink,
   MapPin,
   Send,
+  Star,
   UserMinus,
   UserPlus,
 } from 'lucide-react';
@@ -13,6 +14,8 @@ import { toast } from 'sonner';
 import {
   addComplaintResponse,
   getComplaint,
+  getComplaintHistory,
+  getComplaintMessages,
   unassignComplaint,
   updateComplaintStatus,
 } from '@/api/complaints';
@@ -35,7 +38,7 @@ import {
 } from '@/lib/complaints';
 import { formatDateTime } from '@/lib/date';
 import { fullName } from '@/lib/format';
-import { statusBadgeTone, statusLabel } from '@/lib/labels';
+import { historyActionLabel, statusBadgeTone, statusLabel } from '@/lib/labels';
 import { canManageComplaints } from '@/lib/roles';
 import { z } from '@/lib/zod';
 import { useAuthStore } from '@/stores/auth.store';
@@ -88,12 +91,31 @@ export function ComplaintDetailPage() {
     enabled: Boolean(id),
   });
 
+  const historyQuery = useQuery({
+    queryKey: ['complaint', id, 'history'],
+    queryFn: () => getComplaintHistory(id as string),
+    refetchInterval: 60_000,
+    enabled: Boolean(id),
+  });
+
+  const messagesQuery = useQuery({
+    queryKey: ['complaint', id, 'messages'],
+    queryFn: () => getComplaintMessages(id as string),
+    refetchInterval: 60_000,
+    enabled: Boolean(id),
+  });
+
+  const invalidateDetail = () => {
+    void queryClient.invalidateQueries({ queryKey: ['complaints'] });
+    void queryClient.invalidateQueries({ queryKey: ['complaint', id] });
+  };
+
   const statusMutation = useMutation({
     mutationFn: (next: ComplaintStatus) =>
       updateComplaintStatus(complaintId, next, { silentError: true }),
     onSuccess: () => {
       toast.success('Estado actualizado');
-      queryClient.invalidateQueries({ queryKey: ['complaints'] });
+      invalidateDetail();
       setStatusValue('');
       setStatusError('');
     },
@@ -107,7 +129,7 @@ export function ComplaintDetailPage() {
     mutationFn: (targetId: string) => unassignComplaint(targetId),
     onSuccess: () => {
       toast.success('Queja desasignada');
-      queryClient.invalidateQueries({ queryKey: ['complaints'] });
+      invalidateDetail();
       setUnassignOpen(false);
     },
   });
@@ -120,9 +142,7 @@ export function ComplaintDetailPage() {
       setResponseText('');
       setResponseError('');
       setResponseFormError('');
-      queryClient.invalidateQueries({
-        queryKey: ['complaints', 'detail', id],
-      });
+      invalidateDetail();
     },
     onError: (err) => {
       const fieldError = getFieldErrors(err).find(
@@ -274,8 +294,65 @@ export function ComplaintDetailPage() {
               {formatDateTime(complaint.updatedAt)}
             </span>
           </p>
+          {complaint.resolvedAt && (
+            <p>
+              <span className="font-semibold text-foreground">Resuelta:</span>{' '}
+              <span className="text-muted-foreground">
+                {formatDateTime(complaint.resolvedAt)}
+              </span>
+            </p>
+          )}
+          {(complaint.reopenedCount ?? 0) > 0 && (
+            <p>
+              <span className="font-semibold text-foreground">Reaperturas:</span>{' '}
+              <span className="text-muted-foreground">
+                {complaint.reopenedCount}
+              </span>
+            </p>
+          )}
         </div>
       </Card>
+
+      {complaint.rating != null && (
+        <Card className="mt-4 p-4 sm:p-6">
+          <h2 className="font-display text-headline-sm text-foreground">
+            Calificación
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span
+              role="img"
+              aria-label={`Calificación: ${complaint.rating} de 5 estrellas`}
+              className="inline-flex items-center gap-0.5"
+            >
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={18}
+                  aria-hidden="true"
+                  className={
+                    star <= complaint.rating!
+                      ? 'fill-accent text-accent'
+                      : 'text-muted-foreground'
+                  }
+                />
+              ))}
+            </span>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {complaint.rating} / 5
+            </span>
+            {complaint.ratedAt && (
+              <span className="text-xs text-muted-foreground">
+                {formatDateTime(complaint.ratedAt)}
+              </span>
+            )}
+          </div>
+          {complaint.ratingComment && (
+            <p className="mt-3 whitespace-pre-wrap break-words rounded-md border border-border bg-surface-container-low p-3.5 text-sm leading-relaxed text-foreground">
+              {complaint.ratingComment}
+            </p>
+          )}
+        </Card>
+      )}
 
       <Card className="mt-4 p-4 sm:p-6">
         <h2 className="font-display text-headline-sm text-foreground">
@@ -485,6 +562,111 @@ export function ComplaintDetailPage() {
               </Button>
             </div>
           </form>
+        )}
+      </Card>
+
+      <Card className="mt-4 p-4 sm:p-6">
+        <h2 className="font-display text-headline-sm text-foreground">
+          Mensajes del ciudadano
+        </h2>
+
+        {messagesQuery.isLoading ? (
+          <div className="mt-3 space-y-2" aria-label="Cargando mensajes" aria-busy="true">
+            <div className="skeleton h-4 w-3/4 rounded" aria-hidden="true" />
+            <div className="skeleton h-4 w-1/2 rounded" aria-hidden="true" />
+            <span className="sr-only">Cargando mensajes…</span>
+          </div>
+        ) : messagesQuery.isError ? (
+          <div className="mt-3">
+            <p role="alert" className="text-sm text-destructive">
+              {getErrorMessage(messagesQuery.error) ||
+                'No se pudieron cargar los mensajes'}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              onClick={() => void messagesQuery.refetch()}
+            >
+              Reintentar
+            </Button>
+          </div>
+        ) : (messagesQuery.data ?? []).length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Sin mensajes del ciudadano.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {(messagesQuery.data ?? []).map((message) => (
+              <li
+                key={message.id}
+                className="rounded-md border border-border bg-surface-container-low p-3.5"
+              >
+                <p className="text-sm font-semibold text-foreground">
+                  {fullName(message.author)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {formatDateTime(message.createdAt)}
+                </p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                  {message.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="mt-4 p-4 sm:p-6">
+        <h2 className="font-display text-headline-sm text-foreground">
+          Historial
+        </h2>
+
+        {historyQuery.isLoading ? (
+          <div className="mt-3 space-y-2" aria-label="Cargando historial" aria-busy="true">
+            <div className="skeleton h-4 w-2/3 rounded" aria-hidden="true" />
+            <div className="skeleton h-4 w-1/2 rounded" aria-hidden="true" />
+            <span className="sr-only">Cargando historial…</span>
+          </div>
+        ) : historyQuery.isError ? (
+          <div className="mt-3">
+            <p role="alert" className="text-sm text-destructive">
+              {getErrorMessage(historyQuery.error) ||
+                'No se pudo cargar el historial'}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              onClick={() => void historyQuery.refetch()}
+            >
+              Reintentar
+            </Button>
+          </div>
+        ) : (historyQuery.data ?? []).length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Aún no hay historial para esta queja.
+          </p>
+        ) : (
+          <ol className="mt-3 space-y-4 border-l border-border pl-4">
+            {(historyQuery.data ?? []).map((entry) => (
+              <li key={entry.id} className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[1.3125rem] top-1.5 size-2 rounded-full bg-primary"
+                />
+                <p className="text-sm font-semibold text-foreground">
+                  {historyActionLabel(entry.action)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {entry.actor ? fullName(entry.actor) : 'Sistema'} ·{' '}
+                  {formatDateTime(entry.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ol>
         )}
       </Card>
 

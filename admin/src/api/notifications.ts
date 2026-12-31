@@ -68,6 +68,28 @@ export async function listNotifications(
   };
 }
 
+export async function getUnreadCount(): Promise<number> {
+  const res = await apiClient.get<ApiResponse<{ count?: unknown } | number>>(
+    '/notifications/unread-count',
+    { silentError: true },
+  );
+  const raw = res.data.data;
+  const nested =
+    raw && typeof raw === 'object' && 'data' in raw
+      ? (raw as { data?: unknown }).data
+      : raw;
+  if (typeof nested === 'number' && Number.isFinite(nested)) {
+    return Math.max(0, nested);
+  }
+  if (nested && typeof nested === 'object') {
+    const count = (nested as { count?: unknown }).count;
+    if (typeof count === 'number' && Number.isFinite(count)) {
+      return Math.max(0, count);
+    }
+  }
+  return 0;
+}
+
 export async function markNotificationRead(id: string): Promise<NotificationItem> {
   const res = await apiClient.patch<ApiResponse<NotificationPayload>>(
     `/notifications/${id}/read`,
