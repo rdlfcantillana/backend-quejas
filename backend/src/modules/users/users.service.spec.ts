@@ -242,7 +242,7 @@ describe('UsersService', () => {
     expect(prisma.complaint.count).toHaveBeenCalledWith({
       where: {
         assignedToId: 'se-1',
-        status: { not: 'REALIZADO' },
+        status: { notIn: ['REALIZADO', 'ANULADA'] },
         deletedAt: null,
       },
     });
@@ -251,6 +251,48 @@ describe('UsersService', () => {
     } catch (error) {
       expect((error as AppException).details).toEqual({ count: 3 });
     }
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('desactivar SE cuyas únicas quejas fueron ANULADA no cuenta como abiertas y permite desactivar', async () => {
+    prisma.user.findUnique.mockResolvedValue(
+      baseUser({ id: 'se-1', role: 'SE' }),
+    );
+    prisma.complaint.count.mockResolvedValue(0);
+    prisma.user.update.mockResolvedValue(
+      publicUser({ id: 'se-1', role: 'SE', isActive: false }),
+    );
+
+    const result = await service.update('se-1', { isActive: false }, 'admin-1');
+
+    expect(prisma.complaint.count).toHaveBeenCalledWith({
+      where: {
+        assignedToId: 'se-1',
+        status: { notIn: ['REALIZADO', 'ANULADA'] },
+        deletedAt: null,
+      },
+    });
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'se-1' },
+        data: expect.objectContaining({ isActive: false }),
+      }),
+    );
+    expect(result.isActive).toBe(false);
+  });
+
+  it('desactivar SE con una queja PENDIENTE sigue respondiendo 409 USER_HAS_OPEN_COMPLAINTS', async () => {
+    prisma.user.findUnique.mockResolvedValue(
+      baseUser({ id: 'se-1', role: 'SE' }),
+    );
+    prisma.complaint.count.mockResolvedValue(1);
+
+    await expectAppError(
+      service.update('se-1', { isActive: false }, 'admin-1'),
+      409,
+      ErrorCode.USER_HAS_OPEN_COMPLAINTS,
+      'Este agente tiene quejas abiertas asignadas. Reasígnalas antes de continuar.',
+    );
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 

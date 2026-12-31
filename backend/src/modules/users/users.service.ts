@@ -450,7 +450,7 @@ export class UsersService {
     const count = await this.prisma.complaint.count({
       where: {
         assignedToId: userId,
-        status: { not: 'REALIZADO' },
+        status: { notIn: ['REALIZADO', 'ANULADA'] },
         deletedAt: null,
       },
     });
