@@ -47,7 +47,7 @@ jobs:
       - name: Tests unitarios
         run: npx jest --silent
       - name: Tests e2e
-        run: npx jest --config ./test/jest-e2e.json
+        run: npx jest --config ./test/jest-e2e.json --runInBand
 
   admin:
     name: Admin (test + lint + tipos + build)
