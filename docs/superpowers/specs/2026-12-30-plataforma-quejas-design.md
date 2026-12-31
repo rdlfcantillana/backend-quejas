@@ -428,3 +428,11 @@ Según análisis del panel (ver `docs/superpowers/plans/2026-12-31-v4-admin-comp
 - Plantillas de respuesta (`/response-templates`), ajustes de entidad (`/settings`: `org.name`, `org.supportEmail`), auditoría global (`/audit`), notificaciones a soporte/admin al crear queja + filtro `unread` y `complaintId` en items, gestión de sesiones (`revoke-sessions`, `force-password-change`), `lastLoginAt`, exports de usuarios y analítica, analítica con rango y nuevas métricas.
 - Admin: notificaciones, plantillas, auditoría, ajustes, mapa Leaflet (`/map`), PWA, command palette ⌘K, error boundary, orden/filtros/bulk en bandeja, badges de prioridad/SLA, último acceso y acciones de usuario.
 - App Expo: sin cambios funcionales; consume endpoints aditivos.
+
+## 17. Adenda 2026-12-31 (v5) — Estado ANULADA y SLA al reabrir
+
+- Nuevo estado terminal `ANULADA` con motivo (`CancelReason`: `DUPLICADA`, `NO_PROCEDE`, `FUERA_DE_ALCANCE`, `RETIRADA_POR_CIUDADANO`, `OTRO`) y nota opcional; campos `cancelledAt`, `cancelReason`, `cancelNote`.
+- `POST /complaints/:id/cancel` (ADMIN, SUPPORT) solo sobre `PENDIENTE`/`EN_PROCESO`; notifica al ciudadano y al SE asignado; audit `complaint.cancel`; emite `complaint.updated`. ANULADA es terminal: no se edita, reasigna, desasigna, duplica, responde ni reabre.
+- Vencidas, "sin asignar", carga por agente y analítica excluyen ANULADA; analítica expone `porEstado.ANULADA` y `anuladas`; export CSV agrega `motivo_anulacion`. Una queja anulada no bloquea desactivar/eliminar al SE (no cuenta como abierta).
+- Reabrir una `REALIZADO` recalcula `dueAt = ahora + SLA(prioridad)`.
+- App ciudadana: muestra Anulada + motivo/nota y oculta Calificar/Reabrir/Comentar. Admin: botón "Anular queja" con modal (motivo + nota), estado anulada en el pipeline, chips/filtro y tarjeta de Anuladas.

@@ -25,3 +25,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [01:20] v2: tab Avisos con badge + reconexión con token renovado (9070fe8). Verificación final: 46/46. Export web: bundle apuntando a 4010.
 - [v3/rudolfdev] App: reabrir, calificar, comentar, unread-count (9c29c38; 53 tests, export web OK).
 - [v4] Sin cambios en la app; suite 53/53 verde con backend v4. Avisos sigue recibiendo notificaciones nuevas (soporte/admin reciben adicionales propias).
+- [v5/rudolfdev] App Anulada: badge + motivo/nota, sin botones de calificar/reabrir/comentar (9c3882b; 56 tests, export web OK).

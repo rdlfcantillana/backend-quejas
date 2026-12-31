@@ -30,3 +30,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [v4/rudolfdev] Backend: prioridad/SLA, bulk, plantillas, auditoría, ajustes, notificaciones a soporte, exports, lastLoginAt (9be59f1; 232 unit, 59 e2e --runInBand).
 - [v4/rudolfdev] Backend v4: prioridad/SLA, bulk, plantillas, auditoría, ajustes, notificaciones a soporte, exports, lastLoginAt (9be59f1) + fixes SUPPORT prioridad / settings público (a29eb80) + CSP img-src https para tiles (610d241). Verificación controlador: 236 unit, 59 e2e --runInBand, tsc/eslint OK.
 - [v4e/rudolfdev] Regla: solo SE asignado cambia estado y responde (7cef620 + guard en servicio da6aae5; 238 unit, 62 e2e). Verificado en vivo con curl: admin 403 en status/responses, SE asignado 200/201.
+- [v5/rudolfdev] ANULADA + CancelReason + cancel endpoint + dueAt recalculado al reabrir + analítica/export/vencidas excluyen anuladas (607099c; 260 unit, 67 e2e) + anuladas no bloquean SE (700c392). Verificación controlador OK.
