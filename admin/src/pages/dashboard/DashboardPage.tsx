@@ -48,8 +48,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
   const maxSerie = Math.max(1, ...data.serieUltimos14Dias.map((item) => item.count));
 
   return (
-    <section aria-label="Analítica">
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+    <section aria-label="Analítica" className="min-w-0">
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Promedio de resolución"
           value={formatResolutionHours(data.promedioResolucionHoras)}
@@ -72,8 +72,8 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card className="p-4 sm:p-6">
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="min-w-0 p-4 sm:p-6">
           <h3 className="font-display text-headline-sm text-foreground">Quejas por tipo</h3>
           {data.porTipo.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">Sin datos por tipo.</p>
@@ -102,14 +102,14 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
           )}
         </Card>
 
-        <Card className="p-4 sm:p-6">
+        <Card className="min-w-0 p-4 sm:p-6">
           <h3 className="font-display text-headline-sm text-foreground">Quejas por agente</h3>
           {data.porAgente.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
               Ningún agente tiene quejas asignadas.
             </p>
           ) : (
-            <div className="mt-4">
+            <div className="mt-4 min-w-0 max-w-full">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -133,7 +133,7 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
         </Card>
       </div>
 
-      <Card className="mt-4 p-4 sm:p-6">
+      <Card className="mt-4 min-w-0 p-4 sm:p-6">
         <h3 className="font-display text-headline-sm text-foreground">
           Quejas en los últimos 14 días
         </h3>
