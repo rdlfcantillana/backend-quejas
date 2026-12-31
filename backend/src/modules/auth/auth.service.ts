@@ -147,6 +147,14 @@ export class AuthService {
     });
   }
 
+  private invalidCredentials(): AppException {
+    return new AppException(
+      INVALID_CREDENTIALS_MESSAGE,
+      HttpStatus.UNAUTHORIZED,
+      { code: ErrorCode.INVALID_CREDENTIALS },
+    );
+  }
+
   async login(dto: LoginDto): Promise<AuthSession> {
     const client: ClientKind = dto.client ?? 'admin';
     const identifier = dto.identifier.trim();
@@ -162,14 +170,20 @@ export class AuthService {
 
     if (!user) {
       await bcrypt.compare(dto.password, DUMMY_PASSWORD_HASH);
-      throw new AppException(
-        INVALID_CREDENTIALS_MESSAGE,
-        HttpStatus.UNAUTHORIZED,
-        { code: ErrorCode.INVALID_CREDENTIALS },
-      );
+      throw this.invalidCredentials();
     }
 
+    // Cuenta soft-deleted o inactiva: se compara contra un hash de descarte
+    // para no revelar existencia/estado y solo se responde 403 si coincide
+    // (en la práctica nunca); el caso normal es el 401 genérico.
     if (user.deletedAt != null || user.isActive === false) {
+      const matchesDummy = await bcrypt.compare(
+        dto.password,
+        DUMMY_PASSWORD_HASH,
+      );
+      if (!matchesDummy) {
+        throw this.invalidCredentials();
+      }
       throw new AppException(ACCOUNT_DISABLED_MESSAGE, HttpStatus.FORBIDDEN, {
         code: ErrorCode.ACCOUNT_DISABLED,
       });
@@ -178,11 +192,17 @@ export class AuthService {
     const reservation = await this.reserveLoginAttempt(user.id);
     if (!reservation.allowed) {
       if (!reservation.exists) {
-        throw new AppException(
-          INVALID_CREDENTIALS_MESSAGE,
-          HttpStatus.UNAUTHORIZED,
-          { code: ErrorCode.INVALID_CREDENTIALS },
-        );
+        await bcrypt.compare(dto.password, DUMMY_PASSWORD_HASH);
+        throw this.invalidCredentials();
+      }
+      // Cuenta bloqueada: la contraseña se verifica antes de revelar el
+      // bloqueo; con contraseña incorrecta se devuelve el 401 genérico.
+      const validWhileLocked = await bcrypt.compare(
+        dto.password,
+        user.passwordHash,
+      );
+      if (!validWhileLocked) {
+        throw this.invalidCredentials();
       }
       throw new AppException(ACCOUNT_LOCKED_MESSAGE, HttpStatus.FORBIDDEN, {
         code: ErrorCode.ACCOUNT_LOCKED,
@@ -204,11 +224,7 @@ export class AuthService {
           },
         });
       }
-      throw new AppException(
-        INVALID_CREDENTIALS_MESSAGE,
-        HttpStatus.UNAUTHORIZED,
-        { code: ErrorCode.INVALID_CREDENTIALS },
-      );
+      throw this.invalidCredentials();
     }
 
     await this.prisma.user.update({
@@ -514,7 +530,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: normalized },
     });
-    if (!user) {
+    if (!user || user.deletedAt != null || user.isActive === false) {
       throw new AppException(INVALID_CODE_MESSAGE, HttpStatus.BAD_REQUEST, {
         code: ErrorCode.INVALID_RESET_CODE,
       });
@@ -572,6 +588,15 @@ export class AuthService {
     });
 
     if (!record) {
+      throw new AppException(INVALID_TOKEN_MESSAGE, HttpStatus.BAD_REQUEST, {
+        code: ErrorCode.INVALID_RESET_CODE,
+      });
+    }
+
+    const owner = await this.prisma.user.findUnique({
+      where: { id: record.userId },
+    });
+    if (!owner || owner.deletedAt != null || owner.isActive === false) {
       throw new AppException(INVALID_TOKEN_MESSAGE, HttpStatus.BAD_REQUEST, {
         code: ErrorCode.INVALID_RESET_CODE,
       });

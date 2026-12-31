@@ -20,7 +20,7 @@ export const SMTP_TIMEOUT_MS = 15_000;
 
 const MESSAGES: Record<EmailFailureCode, string> = {
   SMTP_NOT_CONFIGURED:
-    'No hay SMTP configurado: define SMTP_HOST, SMTP_USER y SMTP_PASS.',
+    'No hay SMTP configurado: define SMTP_HOST (y SMTP_USER/SMTP_PASS si tu servidor los exige).',
   SMTP_AUTH_FAILED: 'El servidor rechazó el usuario o la contraseña.',
   SMTP_CONNECTION_FAILED:
     'No se pudo conectar al servidor SMTP. Revisa host y puerto.',

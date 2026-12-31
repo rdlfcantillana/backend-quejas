@@ -1,7 +1,12 @@
 import { resolveEmailConfig } from './email.config';
 
 describe('resolveEmailConfig', () => {
-  it('marca configured solo con host, user y pass', () => {
+  it('marca configured con host solo (sin auth) o con host y credenciales completas', () => {
+    expect(resolveEmailConfig({ SMTP_HOST: 'mailpit' }).configured).toBe(true);
+    expect(
+      resolveEmailConfig({ SMTP_HOST: 'mailpit', SMTP_SECURE: 'false' })
+        .configured,
+    ).toBe(true);
     expect(
       resolveEmailConfig({ SMTP_HOST: 'smtp.quejas.local', SMTP_USER: 'u' })
         .configured,
@@ -19,6 +24,16 @@ describe('resolveEmailConfig', () => {
         SMTP_USER: 'u',
         SMTP_PASS: 'p',
       }).configured,
+    ).toBe(true);
+  });
+
+  it('mantiene secure a partir de SMTP_SECURE', () => {
+    expect(resolveEmailConfig({ SMTP_HOST: 'mailpit' }).secure).toBe(false);
+    expect(
+      resolveEmailConfig({
+        SMTP_HOST: 'smtp.quejas.local',
+        SMTP_SECURE: 'true',
+      }).secure,
     ).toBe(true);
   });
 

@@ -1,7 +1,12 @@
 process.env.PASSWORD_RESET_SECRET = 'secreto-de-prueba-para-reset-0123456789';
 
 import * as bcrypt from 'bcryptjs';
-import { AuthService, LOCK_MS, REFRESH_TTL_MS } from './auth.service';
+import {
+  AuthService,
+  DUMMY_PASSWORD_HASH,
+  LOCK_MS,
+  REFRESH_TTL_MS,
+} from './auth.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import { hashToken } from '../../common/utils/token.util';
@@ -167,6 +172,69 @@ describe('AuthService', () => {
     expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
+  it('login no revela existencia ni estado con contraseña incorrecta', async () => {
+    (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expectAppError(
+      service.login({
+        identifier: 'nadie@example.com',
+        password: 'mal',
+        client: 'app',
+      }),
+      401,
+      ErrorCode.INVALID_CREDENTIALS,
+      'Credenciales inválidas',
+    );
+    expect(bcrypt.compare).toHaveBeenCalledWith('mal', DUMMY_PASSWORD_HASH);
+
+    (bcrypt.compare as jest.Mock).mockClear();
+    prisma.user.findUnique.mockResolvedValue(baseUser({ isActive: false }));
+    await expectAppError(
+      service.login({
+        identifier: 'ana@example.com',
+        password: 'mal',
+        client: 'app',
+      }),
+      401,
+      ErrorCode.INVALID_CREDENTIALS,
+      'Credenciales inválidas',
+    );
+    expect(bcrypt.compare).toHaveBeenCalledWith('mal', DUMMY_PASSWORD_HASH);
+
+    (bcrypt.compare as jest.Mock).mockClear();
+    prisma.user.findUnique.mockResolvedValue(
+      baseUser({ deletedAt: new Date() }),
+    );
+    await expectAppError(
+      service.login({
+        identifier: 'ana@example.com',
+        password: 'mal',
+        client: 'app',
+      }),
+      401,
+      ErrorCode.INVALID_CREDENTIALS,
+      'Credenciales inválidas',
+    );
+    expect(bcrypt.compare).toHaveBeenCalledWith('mal', DUMMY_PASSWORD_HASH);
+
+    mockLoginUser(baseUser(), {
+      failedLoginAttempts: 5,
+      lockedUntil: new Date(Date.now() + 60_000),
+    });
+    await expectAppError(
+      service.login({
+        identifier: 'ana@example.com',
+        password: 'mal',
+        client: 'app',
+      }),
+      401,
+      ErrorCode.INVALID_CREDENTIALS,
+      'Credenciales inválidas',
+    );
+    expect(prisma.$queryRaw).toHaveBeenCalled();
+  });
+
   it('bloquea tras 5 intentos fallidos por 15 minutos', async () => {
     const user = baseUser();
     const state = mockLoginUser(user);
@@ -206,6 +274,18 @@ describe('AuthService', () => {
       afterFifth + LOCK_MS + 1000,
     );
 
+    await expectAppError(
+      service.login({
+        identifier: 'ana@example.com',
+        password: 'mal',
+        client: 'app',
+      }),
+      401,
+      ErrorCode.INVALID_CREDENTIALS,
+      'Credenciales inválidas',
+    );
+
+    (bcrypt.compare as jest.Mock).mockResolvedValueOnce(true);
     await expectAppError(
       service.login({
         identifier: 'ana@example.com',
@@ -701,6 +781,42 @@ describe('AuthService', () => {
     );
   });
 
+  it('verifyResetCode rechaza dueño soft-deleted o inactivo', async () => {
+    for (const override of [{ deletedAt: new Date() }, { isActive: false }]) {
+      prisma.user.findUnique.mockResolvedValue(baseUser(override));
+      await expectAppError(
+        service.verifyResetCode('ana@example.com', '123456'),
+        400,
+        ErrorCode.INVALID_RESET_CODE,
+        INVALID_CODE_MESSAGE,
+      );
+    }
+    expect(prisma.passwordReset.findFirst).not.toHaveBeenCalled();
+    expect(prisma.passwordReset.update).not.toHaveBeenCalled();
+  });
+
+  it('resetPassword rechaza dueño soft-deleted o inactivo', async () => {
+    prisma.passwordReset.findFirst.mockResolvedValue({
+      id: 'pr1',
+      userId: 'u1',
+      tokenHash: hashResetToken('reset-token'),
+      tokenExpiresAt: new Date(Date.now() + 60_000),
+      consumedAt: new Date(),
+    });
+
+    for (const override of [{ deletedAt: new Date() }, { isActive: false }]) {
+      prisma.user.findUnique.mockResolvedValue(baseUser(override));
+      await expectAppError(
+        service.resetPassword('reset-token', 'Nueva123!'),
+        400,
+        ErrorCode.INVALID_RESET_CODE,
+        INVALID_TOKEN_MESSAGE,
+      );
+    }
+    expect(bcrypt.hash).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
   it('resetPassword quema el token y actualiza la contraseña', async () => {
     prisma.passwordReset.findFirst.mockResolvedValue({
       id: 'pr1',
@@ -709,6 +825,7 @@ describe('AuthService', () => {
       tokenExpiresAt: new Date(Date.now() + 60_000),
       consumedAt: new Date(),
     });
+    prisma.user.findUnique.mockResolvedValue(baseUser());
 
     await service.resetPassword('reset-token', 'Nueva123!');
 

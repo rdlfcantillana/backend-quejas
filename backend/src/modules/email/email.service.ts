@@ -14,7 +14,7 @@ import {
 import { renderEmailHtml } from './email.template';
 
 const NOT_CONFIGURED_LOG =
-  'Los correos no se enviarán: configura SMTP_HOST, SMTP_USER y SMTP_PASS';
+  'Los correos no se enviarán: configura SMTP_HOST (y SMTP_USER/SMTP_PASS si tu servidor los exige)';
 
 @Injectable()
 export class EmailService {
@@ -102,13 +102,17 @@ export class EmailService {
   }
 
   private getTransporter(config: EmailRuntimeConfig): Transporter | null {
-    if (!config.configured || !config.host || !config.user || !config.pass) {
+    if (!config.configured || !config.host) {
       return null;
     }
 
-    const key = [config.host, config.port, config.secure, config.user].join(
-      '|',
-    );
+    const key = [
+      config.host,
+      config.port,
+      config.secure,
+      config.user ?? '',
+      config.pass ? 'with-pass' : 'no-pass',
+    ].join('|');
     if (this.transporter && this.transporterKey === key) {
       return this.transporter;
     }
@@ -117,7 +121,9 @@ export class EmailService {
       host: config.host,
       port: config.port ?? 587,
       secure: config.secure,
-      auth: { user: config.user, pass: config.pass },
+      ...(config.user && config.pass
+        ? { auth: { user: config.user, pass: config.pass } }
+        : {}),
     });
     this.transporterKey = key;
     return this.transporter;

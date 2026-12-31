@@ -11,6 +11,7 @@ test('client: withCredentials, Bearer en memoria, refresh single-flight, retry u
   assert.match(c, /refreshPromise/);
   assert.match(c, /_retry/);
   assert.match(c, /login\|refresh\)\$/);
+  assert.match(c, /change-password\)\$/);
   assert.match(c, /silentError/);
   assert.match(c, /Sesión expirada, inicia sesión nuevamente/);
 });

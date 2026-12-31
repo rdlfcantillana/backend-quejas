@@ -61,7 +61,7 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 });
 
 const AUTH_NO_REFRESH =
-  /(login|refresh|forgot-password|verify-reset-code|reset-password)$/;
+  /(login|refresh|forgot-password|verify-reset-code|reset-password|change-password)$/;
 const AUTH_NO_TOAST = /\/auth\/(login|refresh)$/;
 
 apiClient.interceptors.response.use(

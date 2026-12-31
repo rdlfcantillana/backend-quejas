@@ -37,6 +37,10 @@ export function resolveEmailConfig(
   const user = clean(env.SMTP_USER);
   const pass = clean(env.SMTP_PASS);
   const port = resolvePort(clean(env.SMTP_PORT), Boolean(host));
+  // mailpit (local) no exige autenticación: un host sin usuario ni contraseña
+  // es un transporte válido. Con credenciales a medias no se intenta enviar.
+  const hasAnyCredential = user !== null || pass !== null;
+  const credentialsComplete = user !== null && pass !== null;
 
   return {
     host,
@@ -46,7 +50,7 @@ export function resolveEmailConfig(
     pass,
     from: clean(env.MAIL_FROM) ?? user ?? DEFAULT_FROM,
     fromName: clean(env.MAIL_FROM_NAME) ?? DEFAULT_FROM_NAME,
-    configured: Boolean(host && user && pass),
+    configured: Boolean(host) && (!hasAnyCredential || credentialsComplete),
   };
 }
 

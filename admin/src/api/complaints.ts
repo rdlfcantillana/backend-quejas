@@ -5,7 +5,6 @@ import type {
   ComplaintDetail,
   ComplaintListItem,
   ComplaintListParams,
-  ComplaintResponseItem,
   ComplaintStats,
   ComplaintStatus,
   ComplaintType,
@@ -146,13 +145,13 @@ export async function addComplaintResponse(
   id: string,
   response: string,
   options?: { silentError?: boolean },
-): Promise<ComplaintResponseItem> {
-  const res = await apiClient.post<ApiResponse<ComplaintResponseItem>>(
+): Promise<ComplaintDetail> {
+  const res = await apiClient.post<ApiResponse<ComplaintDetail>>(
     `/complaints/${id}/responses`,
     { response },
     options?.silentError ? { silentError: true } : undefined,
   );
-  return res.data.data as ComplaintResponseItem;
+  return res.data.data as ComplaintDetail;
 }
 
 export async function deleteComplaint(id: string): Promise<void> {
