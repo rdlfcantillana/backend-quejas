@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (lint + tipos + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: "mysql://root:dev@127.0.0.1:3306/quejas_test"
+      JWT_SECRET: "ci-secret-dummy-de-al-menos-32-caracteres-para-jwt"
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: dev
+          MYSQL_DATABASE: quejas_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost" --health-interval=10s
+          --health-timeout=5s --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Instalar dependencias
+        # postinstall ejecuta `prisma generate`.
+        run: npm ci
+      - name: Prisma validate
+        run: npx prisma validate
+      - name: prisma migrate deploy (quejas_test)
+        run: npx prisma migrate deploy
+      - name: Typecheck
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Lint
+        run: npx eslint "src/**/*.ts" "test/**/*.ts" --max-warnings=0
+      - name: Tests unitarios
+        run: npx jest --silent
+      - name: Tests e2e
+        run: npx jest --config ./test/jest-e2e.json
+
+  admin:
+    name: Admin (test + lint + tipos + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: Instalar dependencias, test, lint, tipos y build
+        run: npm ci && npm test && npm run lint && npx tsc -b --noEmit && npm run build
