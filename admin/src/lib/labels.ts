@@ -1,4 +1,10 @@
-import type { ComplaintStatus, EmployeeRole, Priority, Role } from '../types';
+import type {
+  CancelReason,
+  ComplaintStatus,
+  EmployeeRole,
+  Priority,
+  Role,
+} from '../types';
 
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Administrador',
@@ -11,13 +17,36 @@ export const STATUS_LABELS: Record<ComplaintStatus, string> = {
   PENDIENTE: 'Pendiente',
   EN_PROCESO: 'En proceso',
   REALIZADO: 'Realizado',
+  ANULADA: 'Anulada',
 };
 
 export const STATUS_ORDER: ComplaintStatus[] = [
   'PENDIENTE',
   'EN_PROCESO',
   'REALIZADO',
+  'ANULADA',
 ];
+
+export const CANCEL_REASON_LABELS: Record<CancelReason, string> = {
+  DUPLICADA: 'Duplicada',
+  NO_PROCEDE: 'No procede',
+  FUERA_DE_ALCANCE: 'Fuera de alcance',
+  RETIRADA_POR_CIUDADANO: 'Retirada por el ciudadano',
+  OTRO: 'Otro',
+};
+
+export const CANCEL_REASON_ORDER: CancelReason[] = [
+  'DUPLICADA',
+  'NO_PROCEDE',
+  'FUERA_DE_ALCANCE',
+  'RETIRADA_POR_CIUDADANO',
+  'OTRO',
+];
+
+export function cancelReasonLabel(reason?: string | null): string {
+  if (!reason || !(reason in CANCEL_REASON_LABELS)) return '—';
+  return CANCEL_REASON_LABELS[reason as CancelReason];
+}
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   BAJA: 'Baja',
@@ -43,7 +72,7 @@ export const EMPLOYEE_ROLE_OPTIONS: { value: EmployeeRole; label: string }[] = [
 
 export function statusBadgeTone(
   status: ComplaintStatus,
-): 'warning' | 'info' | 'success' {
+): 'warning' | 'info' | 'success' | 'neutral' {
   switch (status) {
     case 'PENDIENTE':
       return 'warning';
@@ -51,6 +80,8 @@ export function statusBadgeTone(
       return 'info';
     case 'REALIZADO':
       return 'success';
+    case 'ANULADA':
+      return 'neutral';
     default:
       return 'info';
   }
@@ -82,6 +113,7 @@ export const HISTORY_ACTION_LABELS: Record<string, string> = {
   'complaint.unassign': 'Desasignada',
   'complaint.response': 'Respuesta enviada',
   'complaint.reopen': 'Reabierta por el ciudadano',
+  'complaint.cancel': 'Anulada',
   'complaint.message': 'Mensaje del ciudadano',
   'complaint.rating': 'Calificación del ciudadano',
   'complaint.delete': 'Queja eliminada',

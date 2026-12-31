@@ -12,6 +12,7 @@ import type {
   ComplaintStats,
   ComplaintStatus,
   ComplaintType,
+  CancelReason,
   PaginatedMeta,
   Priority,
 } from '@/types';
@@ -216,6 +217,24 @@ export async function exportAnalyticsCsv(
     },
   );
   return res.data;
+}
+
+export interface CancelComplaintInput {
+  reason: CancelReason;
+  note?: string;
+}
+
+export async function cancelComplaint(
+  id: string,
+  input: CancelComplaintInput,
+  options?: { silentError?: boolean },
+): Promise<ComplaintDetail> {
+  const res = await apiClient.post<ApiResponse<ComplaintDetail>>(
+    `/complaints/${id}/cancel`,
+    input,
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return res.data.data as ComplaintDetail;
 }
 
 export interface UpdateComplaintInput {

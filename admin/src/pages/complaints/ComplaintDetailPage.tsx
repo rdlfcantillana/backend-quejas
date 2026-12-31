@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Ban,
   Copy,
   ExternalLink,
   MapPin,
@@ -25,6 +26,7 @@ import { listResponseTemplates } from '@/api/responseTemplates';
 import { getSeWorkload } from '@/api/users';
 import { AssignModal } from '@/components/complaints/AssignModal';
 import { AssignmentPanel } from '@/components/complaints/AssignmentPanel';
+import { CancelComplaintModal } from '@/components/complaints/CancelComplaintModal';
 import { DuplicateComplaintModal } from '@/components/complaints/DuplicateComplaintModal';
 import { EditComplaintModal } from '@/components/complaints/EditComplaintModal';
 import { StatusPipeline } from '@/components/complaints/StatusPipeline';
@@ -44,6 +46,7 @@ import { auditDescription } from '@/lib/audit';
 import {
   allowedStatusTransitions,
   assignedAtFromHistory,
+  canCancelComplaint,
   canRespond,
   canUnassign,
   formatSla,
@@ -104,6 +107,7 @@ export function ComplaintDetailPage() {
   const [assignError, setAssignError] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [templateId, setTemplateId] = useState('');
 
   const detailQuery = useQuery({
@@ -311,8 +315,11 @@ export function ComplaintDetailPage() {
   );
   const isAdmin = isAdminRole(role);
   const currentPriority: Priority = complaint.priority ?? 'MEDIA';
+  const isAnnulled = complaint.status === 'ANULADA';
+  const canCancel = canCancelComplaint(complaint.status, role);
+  const showAdminActions = isAdmin && !isAnnulled;
   const overdue = isOverdue(complaint.dueAt, complaint.status);
-  const slaText = formatSla(complaint.dueAt);
+  const slaText = isAnnulled ? 'No aplica' : formatSla(complaint.dueAt);
   const isFinalized = complaint.status === 'REALIZADO';
   const leastLoaded = pickLeastLoadedAgent(workloadQuery.data ?? []);
   const leastLoadedOpen = leastLoaded ? openWorkload(leastLoaded.counts) : 0;
@@ -366,30 +373,44 @@ export function ComplaintDetailPage() {
       <PageHeader
         title="Detalle de la queja"
         actions={
-          isAdmin ? (
+          showAdminActions || canCancel ? (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setEditOpen(true)}
-                leftIcon={<Pencil size={15} aria-hidden="true" />}
-              >
-                Editar queja
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDuplicateOpen(true)}
-                disabled={Boolean(complaint.duplicateOfId)}
-                title={
-                  complaint.duplicateOfId
-                    ? 'La queja ya fue marcada como duplicada'
-                    : undefined
-                }
-                leftIcon={<Copy size={15} aria-hidden="true" />}
-              >
-                Marcar como duplicada
-              </Button>
+              {showAdminActions && (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setEditOpen(true)}
+                    leftIcon={<Pencil size={15} aria-hidden="true" />}
+                  >
+                    Editar queja
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setDuplicateOpen(true)}
+                    disabled={Boolean(complaint.duplicateOfId)}
+                    title={
+                      complaint.duplicateOfId
+                        ? 'La queja ya fue marcada como duplicada'
+                        : undefined
+                    }
+                    leftIcon={<Copy size={15} aria-hidden="true" />}
+                  >
+                    Marcar como duplicada
+                  </Button>
+                </>
+              )}
+              {canCancel && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setCancelOpen(true)}
+                  leftIcon={<Ban size={15} aria-hidden="true" />}
+                >
+                  Anular queja
+                </Button>
+              )}
             </>
           ) : undefined
         }
@@ -405,7 +426,11 @@ export function ComplaintDetailPage() {
           </Badge>
           <Badge
             tone={
-              overdue ? 'danger' : complaint.dueAt ? 'info' : 'neutral'
+              overdue
+                ? 'danger'
+                : complaint.dueAt && !isAnnulled
+                  ? 'info'
+                  : 'neutral'
             }
           >
             {slaText}
@@ -465,6 +490,16 @@ export function ComplaintDetailPage() {
                 </dd>
               </div>
             )}
+            {complaint.cancelledAt && (
+              <div className="min-w-0">
+                <dt className="text-label-caps uppercase text-muted-foreground">
+                  Anulada
+                </dt>
+                <dd className="tabular-nums text-foreground">
+                  {formatDateTime(complaint.cancelledAt)}
+                </dd>
+              </div>
+            )}
             {(complaint.reopenedCount ?? 0) > 0 && (
               <div className="min-w-0">
                 <dt className="text-label-caps uppercase text-muted-foreground">
@@ -489,7 +524,7 @@ export function ComplaintDetailPage() {
                 id="complaint-priority"
                 aria-label="Prioridad"
                 value={currentPriority}
-                disabled={priorityMutation.isPending}
+                disabled={priorityMutation.isPending || isAnnulled}
                 onChange={(event) => {
                   const next = event.target.value as Priority;
                   if (next === currentPriority) return;
@@ -537,6 +572,9 @@ export function ComplaintDetailPage() {
             }
             error={statusError}
             onTransition={handleTransition}
+            cancelReason={complaint.cancelReason}
+            cancelNote={complaint.cancelNote}
+            cancelledAt={complaint.cancelledAt}
           />
           <AssignmentPanel
             assignedTo={complaint.assignedTo}
@@ -548,6 +586,7 @@ export function ComplaintDetailPage() {
             leastLoadedOpen={leastLoadedOpen}
             alreadyLeastLoaded={alreadyLeastLoaded}
             isFinalized={isFinalized}
+            isAnnulled={isAnnulled}
             canUnassignNow={canUnassign(complaint.status)}
             canManage={canManage}
             leastPending={assignLeastMutation.isPending}
@@ -631,13 +670,19 @@ export function ComplaintDetailPage() {
           </ul>
         )}
 
-        {!canSendResponse &&
+        {isAnnulled ? (
+          <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
+            La queja está anulada.
+          </p>
+        ) : (
+          !canSendResponse &&
           !isFinalized &&
           (role === 'ADMIN' || role === 'SUPPORT') && (
             <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
               Solo el agente SE asignado puede responder esta queja.
             </p>
-          )}
+          )
+        )}
 
         {canSendResponse && (
           <form
@@ -910,7 +955,7 @@ export function ComplaintDetailPage() {
         )}
       </Card>
 
-      {canManage && (
+      {canManage && !isAnnulled && (
         <>
           <AssignModal
             open={assignOpen}
@@ -934,7 +979,7 @@ export function ComplaintDetailPage() {
         </>
       )}
 
-      {isAdmin && (
+      {isAdmin && !isAnnulled && (
         <>
           <EditComplaintModal
             open={editOpen}
@@ -949,6 +994,15 @@ export function ComplaintDetailPage() {
             onDuplicated={() => setDuplicateOpen(false)}
           />
         </>
+      )}
+
+      {canManage && !isAnnulled && (
+        <CancelComplaintModal
+          open={cancelOpen}
+          complaint={complaint}
+          onClose={() => setCancelOpen(false)}
+          onCancelled={() => setCancelOpen(false)}
+        />
       )}
     </div>
   );

@@ -105,6 +105,7 @@ const CHIP_LABELS: Record<ComplaintStatus, string> = {
   PENDIENTE: 'Pendientes',
   EN_PROCESO: 'En proceso',
   REALIZADO: 'Realizadas',
+  ANULADA: 'Anuladas',
 };
 
 function SortableHead({
@@ -431,7 +432,8 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
       label: 'Asignar',
       icon: UserPlus,
       onSelect: () => setAssignTarget(complaint),
-      disabled: complaint.status === 'REALIZADO',
+      disabled:
+        complaint.status === 'REALIZADO' || complaint.status === 'ANULADA',
     });
 
     if (complaint.assignedTo && canUnassign(complaint.status)) {
@@ -497,7 +499,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
             <FilterChip
               key={value}
               active={status === value}
-              count={statsQuery.data?.porEstado[value]}
+              count={statsQuery.data?.porEstado?.[value]}
               onClick={() => {
                 setStatus(value);
                 resetPage();

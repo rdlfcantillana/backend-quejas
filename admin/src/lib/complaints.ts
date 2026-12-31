@@ -26,6 +26,8 @@ function statusLabelFallback(status: ComplaintStatus): string {
       return 'En proceso';
     case 'REALIZADO':
       return 'Realizado';
+    case 'ANULADA':
+      return 'Anulada';
     default:
       return '';
   }
@@ -143,11 +145,21 @@ export function allowedStatusTransitions(
 
 /** Solo el agente SE asignado puede responder. ADMIN/SUPPORT reciben 403. */
 export function canRespond(
-  _status: ComplaintStatus,
+  status: ComplaintStatus,
   role: Role | null | undefined,
   isAssignedSe: boolean,
 ): boolean {
+  if (status === 'ANULADA') return false;
   return role === 'SE' && isAssignedSe;
+}
+
+/** Anular es acción de ADMIN/SUPPORT y solo aplica a quejas abiertas. */
+export function canCancelComplaint(
+  status: ComplaintStatus,
+  role: Role | null | undefined,
+): boolean {
+  if (role !== 'ADMIN' && role !== 'SUPPORT') return false;
+  return status === 'PENDIENTE' || status === 'EN_PROCESO';
 }
 
 export function canUnassign(status: ComplaintStatus): boolean {
@@ -279,13 +291,13 @@ function toDate(value: string | Date | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Vencida = dueAt anterior a ahora y estado distinto de REALIZADO. */
+/** Vencida = dueAt anterior a ahora y estado PENDIENTE o EN_PROCESO. */
 export function isOverdue(
   dueAt: string | Date | null | undefined,
   status: ComplaintStatus,
   now: Date = new Date(),
 ): boolean {
-  if (status === 'REALIZADO') return false;
+  if (status === 'REALIZADO' || status === 'ANULADA') return false;
   const due = toDate(dueAt);
   if (!due) return false;
   return due.getTime() < now.getTime();

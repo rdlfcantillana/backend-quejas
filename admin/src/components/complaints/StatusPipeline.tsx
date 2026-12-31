@@ -1,11 +1,15 @@
-import { Check, Clock, Play, TriangleAlert } from 'lucide-react';
+import { Ban, Check, Clock, Play, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { transitionLabel } from '@/lib/complaints';
 import { formatDate, formatDateTime } from '@/lib/date';
-import { STATUS_ORDER, statusBadgeTone, statusLabel } from '@/lib/labels';
-import type { ComplaintStatus, Role } from '@/types';
+import {
+  cancelReasonLabel,
+  statusBadgeTone,
+  statusLabel,
+} from '@/lib/labels';
+import type { CancelReason, ComplaintStatus, Role } from '@/types';
 
 interface StatusPipelineProps {
   status: ComplaintStatus;
@@ -22,18 +26,29 @@ interface StatusPipelineProps {
   pendingNext: ComplaintStatus | null;
   error: string;
   onTransition: (next: ComplaintStatus) => void;
+  cancelReason?: CancelReason | null;
+  cancelNote?: string | null;
+  cancelledAt?: string | null;
 }
+
+const PIPELINE_STEPS: ComplaintStatus[] = [
+  'PENDIENTE',
+  'EN_PROCESO',
+  'REALIZADO',
+];
 
 const CURRENT_MARKER: Record<ComplaintStatus, string> = {
   PENDIENTE: 'border-warning bg-warning-soft text-warning-foreground',
   EN_PROCESO: 'border-info bg-info-soft text-info-foreground',
   REALIZADO: 'border-success bg-success-soft text-success-foreground',
+  ANULADA: 'border-outline-variant bg-muted text-muted-foreground',
 };
 
 const CURRENT_TEXT: Record<ComplaintStatus, string> = {
   PENDIENTE: 'text-warning-foreground',
   EN_PROCESO: 'text-info-foreground',
   REALIZADO: 'text-success-foreground',
+  ANULADA: 'text-muted-foreground',
 };
 
 function nextLinearTransition(
@@ -54,6 +69,9 @@ function emptyNote(
   role: Role | null | undefined,
   isAssigned: boolean,
 ): string {
+  if (status === 'ANULADA') {
+    return 'La queja está anulada.';
+  }
   if (status === 'REALIZADO') {
     return 'La queja ya está finalizada.';
   }
@@ -78,8 +96,12 @@ export function StatusPipeline({
   pendingNext,
   error,
   onTransition,
+  cancelReason,
+  cancelNote,
+  cancelledAt,
 }: StatusPipelineProps) {
-  const currentIndex = STATUS_ORDER.indexOf(status);
+  const isAnnulled = status === 'ANULADA';
+  const currentIndex = PIPELINE_STEPS.indexOf(status);
   const linearNext = nextLinearTransition(status, transitions);
   const hasActions = transitions.length > 0;
 
@@ -87,6 +109,7 @@ export function StatusPipeline({
     PENDIENTE: createdAt ? `Creada ${formatDate(createdAt)}` : '—',
     EN_PROCESO: startedAt ? `Inicio ${formatDate(startedAt)}` : '—',
     REALIZADO: resolvedAt ? `Resuelta ${formatDate(resolvedAt)}` : '—',
+    ANULADA: cancelledAt ? `Anulada ${formatDate(cancelledAt)}` : '—',
   };
 
   return (
@@ -117,9 +140,9 @@ export function StatusPipeline({
         className="mt-4 grid grid-cols-3 gap-2"
         aria-label="Progreso de la queja"
       >
-        {STATUS_ORDER.map((step, index) => {
-          const isDone = index < currentIndex;
-          const isCurrent = index === currentIndex;
+        {PIPELINE_STEPS.map((step, index) => {
+          const isDone = !isAnnulled && index < currentIndex;
+          const isCurrent = !isAnnulled && index === currentIndex;
           return (
             <li
               key={step}
@@ -135,7 +158,9 @@ export function StatusPipeline({
                       ? cn(CURRENT_MARKER[step], 'ring-4 ring-ring-halo')
                       : isDone
                         ? 'border-success/60 bg-success-soft text-success-foreground'
-                        : 'border-outline-variant bg-card text-muted-foreground',
+                        : isAnnulled
+                          ? 'border-outline-variant bg-muted text-muted-foreground'
+                          : 'border-outline-variant bg-card text-muted-foreground',
                   )}
                 >
                   {isDone ? (
@@ -144,12 +169,12 @@ export function StatusPipeline({
                     index + 1
                   )}
                 </span>
-                {index < STATUS_ORDER.length - 1 && (
+                {index < PIPELINE_STEPS.length - 1 && (
                   <span
                     aria-hidden="true"
                     className={cn(
                       'h-0.5 flex-1 rounded-full',
-                      index < currentIndex ? 'bg-success' : 'bg-border',
+                      isDone ? 'bg-success' : 'bg-border',
                     )}
                   />
                 )}
@@ -184,60 +209,95 @@ export function StatusPipeline({
         })}
       </ol>
 
-      <div
-        className={cn(
-          'mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-2.5',
-          overdue
-            ? 'border-destructive/30 bg-destructive-soft text-destructive-strong'
-            : 'border-border bg-surface-container-low text-foreground',
-        )}
-      >
-        {overdue ? (
-          <TriangleAlert size={15} aria-hidden="true" className="shrink-0" />
-        ) : (
-          <Clock
-            size={15}
-            aria-hidden="true"
-            className="shrink-0 text-muted-foreground"
-          />
-        )}
-        <span className="text-sm font-semibold">{slaText}</span>
-        {dueAt && (
-          <span
+      {isAnnulled ? (
+        <div className="mt-4 rounded-md border border-border bg-muted/40 p-3.5">
+          <div className="flex items-start gap-2">
+            <Ban
+              size={16}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-muted-foreground"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                Queja anulada
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Motivo:{' '}
+                <span className="font-medium text-foreground">
+                  {cancelReasonLabel(cancelReason)}
+                </span>
+              </p>
+              {cancelNote && cancelNote.trim() !== '' && (
+                <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+                  Nota: {cancelNote}
+                </p>
+              )}
+              {cancelledAt && (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  Anulada el {formatDateTime(cancelledAt)}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div
             className={cn(
-              'text-xs',
-              overdue ? 'text-destructive-strong' : 'text-muted-foreground',
+              'mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-2.5',
+              overdue
+                ? 'border-destructive/30 bg-destructive-soft text-destructive-strong'
+                : 'border-border bg-surface-container-low text-foreground',
             )}
           >
-            Límite: {formatDateTime(dueAt)}
-          </span>
-        )}
-      </div>
+            {overdue ? (
+              <TriangleAlert size={15} aria-hidden="true" className="shrink-0" />
+            ) : (
+              <Clock
+                size={15}
+                aria-hidden="true"
+                className="shrink-0 text-muted-foreground"
+              />
+            )}
+            <span className="text-sm font-semibold">{slaText}</span>
+            {dueAt && (
+              <span
+                className={cn(
+                  'text-xs',
+                  overdue ? 'text-destructive-strong' : 'text-muted-foreground',
+                )}
+              >
+                Límite: {formatDateTime(dueAt)}
+              </span>
+            )}
+          </div>
 
-      {linearNext && (
-        <div className="mt-4">
-          <Button
-            onClick={() => onTransition(linearNext)}
-            isLoading={pending && pendingNext === linearNext}
-            disabled={pending}
-            className="w-full sm:w-auto"
-            leftIcon={
-              linearNext === 'REALIZADO' ? (
-                <Check size={16} aria-hidden="true" />
-              ) : (
-                <Play size={16} aria-hidden="true" />
-              )
-            }
-          >
-            {transitionLabel(linearNext)}
-          </Button>
-        </div>
-      )}
+          {linearNext && (
+            <div className="mt-4">
+              <Button
+                onClick={() => onTransition(linearNext)}
+                isLoading={pending && pendingNext === linearNext}
+                disabled={pending}
+                className="w-full sm:w-auto"
+                leftIcon={
+                  linearNext === 'REALIZADO' ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Play size={16} aria-hidden="true" />
+                  )
+                }
+              >
+                {transitionLabel(linearNext)}
+              </Button>
+            </div>
+          )}
 
-      {!hasActions && (
-        <p className="mt-4 text-xs text-muted-foreground">
-          {emptyNote(status, role, isAssigned)}
-        </p>
+          {!hasActions && (
+            <p className="mt-4 text-xs text-muted-foreground">
+              {emptyNote(status, role, isAssigned)}
+            </p>
+          )}
+        </>
       )}
 
       {error && (

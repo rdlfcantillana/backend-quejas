@@ -79,6 +79,7 @@ const LEGEND_ITEMS: { label: string; swatch: string }[] = [
   { label: STATUS_LABELS.PENDIENTE, swatch: 'bg-warning' },
   { label: STATUS_LABELS.EN_PROCESO, swatch: 'bg-info' },
   { label: STATUS_LABELS.REALIZADO, swatch: 'bg-success' },
+  { label: STATUS_LABELS.ANULADA, swatch: 'bg-muted-foreground' },
 ];
 
 export function MapPage() {

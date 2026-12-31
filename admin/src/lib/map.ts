@@ -101,6 +101,7 @@ export const MAP_STATUS_COLORS: Record<ComplaintStatus, string> = {
   PENDIENTE: 'var(--warning)',
   EN_PROCESO: 'var(--info)',
   REALIZADO: 'var(--success)',
+  ANULADA: 'var(--muted-foreground)',
 };
 
 export const MAP_OVERDUE_COLOR = 'var(--destructive)';

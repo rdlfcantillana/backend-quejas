@@ -2,7 +2,14 @@ export type Role = 'ADMIN' | 'SUPPORT' | 'SE' | 'CIUDADANO';
 
 export type EmployeeRole = 'ADMIN' | 'SUPPORT' | 'SE';
 
-export type ComplaintStatus = 'PENDIENTE' | 'EN_PROCESO' | 'REALIZADO';
+export type ComplaintStatus = 'PENDIENTE' | 'EN_PROCESO' | 'REALIZADO' | 'ANULADA';
+
+export type CancelReason =
+  | 'DUPLICADA'
+  | 'NO_PROCEDE'
+  | 'FUERA_DE_ALCANCE'
+  | 'RETIRADA_POR_CIUDADANO'
+  | 'OTRO';
 
 export type Priority = 'BAJA' | 'MEDIA' | 'ALTA';
 
@@ -62,6 +69,9 @@ export interface ComplaintListItem {
   resolvedAt: string | null;
   reopenedCount: number;
   responsesCount?: number;
+  cancelledAt: string | null;
+  cancelReason: CancelReason | null;
+  cancelNote: string | null;
 }
 
 export interface ComplaintResponseItem {
@@ -99,6 +109,7 @@ export interface ComplaintAnalytics {
   promedioResolucionHoras: number | null;
   promedioCalificacion: number | null;
   totalCalificadas: number;
+  anuladas: number;
   reabiertas: number;
   vencidas: number;
   sinAsignar: {

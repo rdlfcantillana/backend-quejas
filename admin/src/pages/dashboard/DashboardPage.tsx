@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
+  Ban,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -78,12 +79,18 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
 
   return (
     <section aria-label="Analítica" className="min-w-0">
-      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label="Vencidas"
           value={data.vencidas}
           icon={TriangleAlert}
           tone="rose"
+        />
+        <StatCard
+          label="Anuladas"
+          value={data.anuladas ?? 0}
+          icon={Ban}
+          tone="cyan"
         />
         <StatCard
           label="Prioridad alta"
@@ -399,7 +406,7 @@ export function DashboardPage() {
           onRetry={retryAll}
         />
       ) : (
-        <div className="grid-fluid gap-4 sm:grid-cols-2! lg:grid-cols-3! xl:grid-cols-5!">
+        <div className="grid-fluid gap-4 sm:grid-cols-2! lg:grid-cols-3! xl:grid-cols-6!">
           <StatCard
             label="Total"
             value={stats?.total ?? 0}
@@ -410,23 +417,30 @@ export function DashboardPage() {
           />
           <StatCard
             label="Pendientes"
-            value={stats?.porEstado.PENDIENTE ?? 0}
+            value={stats?.porEstado?.PENDIENTE ?? 0}
             icon={Clock}
             tone="amber"
             isLoading={statsQuery.isLoading}
           />
           <StatCard
             label="En proceso"
-            value={stats?.porEstado.EN_PROCESO ?? 0}
+            value={stats?.porEstado?.EN_PROCESO ?? 0}
             icon={Inbox}
             tone="cyan"
             isLoading={statsQuery.isLoading}
           />
           <StatCard
             label="Realizadas"
-            value={stats?.porEstado.REALIZADO ?? 0}
+            value={stats?.porEstado?.REALIZADO ?? 0}
             icon={CheckCircle2}
             tone="primary"
+            isLoading={statsQuery.isLoading}
+          />
+          <StatCard
+            label="Anuladas"
+            value={stats?.porEstado?.ANULADA ?? 0}
+            icon={Ban}
+            tone="cyan"
             isLoading={statsQuery.isLoading}
           />
           {canManage ? (

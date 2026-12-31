@@ -21,6 +21,7 @@ interface AssignmentPanelProps {
   leastLoadedOpen: number;
   alreadyLeastLoaded: boolean;
   isFinalized: boolean;
+  isAnnulled?: boolean;
   canUnassignNow: boolean;
   canManage: boolean;
   leastPending: boolean;
@@ -41,6 +42,7 @@ export function AssignmentPanel({
   leastLoadedOpen,
   alreadyLeastLoaded,
   isFinalized,
+  isAnnulled = false,
   canUnassignNow,
   canManage,
   leastPending,
@@ -120,14 +122,20 @@ export function AssignmentPanel({
         </div>
       </div>
 
-      {!canManage && (
+      {isAnnulled ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Solo soporte o administración puede reasignar esta queja.
+          La queja está anulada; la asignación es de solo lectura.
         </p>
-      )}
-
-      {canManage && (
+      ) : (
         <>
+          {!canManage && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Solo soporte o administración puede reasignar esta queja.
+            </p>
+          )}
+
+          {canManage && (
+            <>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
               variant={assignedTo ? 'secondary' : 'primary'}
@@ -226,6 +234,8 @@ export function AssignmentPanel({
               </p>
             )}
           </div>
+            </>
+          )}
         </>
       )}
     </section>

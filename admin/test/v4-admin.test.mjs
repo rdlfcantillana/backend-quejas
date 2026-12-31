@@ -73,6 +73,7 @@ test('isOverdue: solo vencidas y no realizadas', () => {
   assert.equal(isOverdue('2026-12-30T12:00:00.000Z', 'PENDIENTE', now), true);
   assert.equal(isOverdue('2026-12-30T12:00:00.000Z', 'EN_PROCESO', now), true);
   assert.equal(isOverdue('2026-12-30T12:00:00.000Z', 'REALIZADO', now), false);
+  assert.equal(isOverdue('2026-12-30T12:00:00.000Z', 'ANULADA', now), false);
   assert.equal(isOverdue('2027-01-01T12:00:00.000Z', 'PENDIENTE', now), false);
   assert.equal(isOverdue(null, 'PENDIENTE', now), false);
 });

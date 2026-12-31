@@ -109,6 +109,7 @@ test('mapa: color por estado y borde rojo si está vencida', () => {
   assert.equal(MAP_STATUS_COLORS.PENDIENTE, 'var(--warning)');
   assert.equal(MAP_STATUS_COLORS.EN_PROCESO, 'var(--info)');
   assert.equal(MAP_STATUS_COLORS.REALIZADO, 'var(--success)');
+  assert.equal(MAP_STATUS_COLORS.ANULADA, 'var(--muted-foreground)');
   const normal = markerPathOptions('PENDIENTE', false);
   assert.equal(normal.fillColor, 'var(--warning)');
   assert.equal(normal.weight, 2);

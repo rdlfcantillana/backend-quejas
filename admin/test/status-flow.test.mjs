@@ -18,10 +18,11 @@ test('canRespond: solo el agente SE asignado puede responder', () => {
   assert.equal(canRespond('EN_PROCESO', 'SUPPORT', false), false);
   assert.equal(canRespond('PENDIENTE', 'SUPPORT', true), false);
   assert.equal(canRespond('PENDIENTE', null, false), false);
+  assert.equal(canRespond('ANULADA', 'SE', true), false);
 });
 
 test('allowedStatusTransitions: ADMIN y SUPPORT nunca transicionan; SE asignado avanza un paso', () => {
-  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO']) {
+  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO', 'ANULADA']) {
     assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', false), []);
     assert.deepEqual(allowedStatusTransitions(status, 'SUPPORT', false), []);
   }

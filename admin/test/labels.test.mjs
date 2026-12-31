@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CANCEL_REASON_LABELS,
   ROLE_LABELS,
   STATUS_LABELS,
   STATUS_ORDER,
   EMPLOYEE_ROLE_OPTIONS,
   statusBadgeTone,
+  cancelReasonLabel,
   roleLabel,
   statusLabel,
 } from '../src/lib/labels.ts';
@@ -27,8 +29,23 @@ test('etiquetas de rol y estado', () => {
     PENDIENTE: 'Pendiente',
     EN_PROCESO: 'En proceso',
     REALIZADO: 'Realizado',
+    ANULADA: 'Anulada',
   });
-  assert.deepEqual(STATUS_ORDER, ['PENDIENTE', 'EN_PROCESO', 'REALIZADO']);
+  assert.deepEqual(STATUS_ORDER, ['PENDIENTE', 'EN_PROCESO', 'REALIZADO', 'ANULADA']);
+  assert.deepEqual(CANCEL_REASON_LABELS, {
+    DUPLICADA: 'Duplicada',
+    NO_PROCEDE: 'No procede',
+    FUERA_DE_ALCANCE: 'Fuera de alcance',
+    RETIRADA_POR_CIUDADANO: 'Retirada por el ciudadano',
+    OTRO: 'Otro',
+  });
+  assert.equal(cancelReasonLabel('DUPLICADA'), 'Duplicada');
+  assert.equal(cancelReasonLabel('NO_PROCEDE'), 'No procede');
+  assert.equal(cancelReasonLabel('FUERA_DE_ALCANCE'), 'Fuera de alcance');
+  assert.equal(cancelReasonLabel('RETIRADA_POR_CIUDADANO'), 'Retirada por el ciudadano');
+  assert.equal(cancelReasonLabel('OTRO'), 'Otro');
+  assert.equal(cancelReasonLabel('desconocido'), '—');
+  assert.equal(cancelReasonLabel(null), '—');
   assert.deepEqual(EMPLOYEE_ROLE_OPTIONS, [
     { value: 'ADMIN', label: 'Administrador' },
     { value: 'SUPPORT', label: 'Soporte' },
@@ -40,6 +57,7 @@ test('tono del badge por estado', () => {
   assert.equal(statusBadgeTone('PENDIENTE'), 'warning');
   assert.equal(statusBadgeTone('EN_PROCESO'), 'info');
   assert.equal(statusBadgeTone('REALIZADO'), 'success');
+  assert.equal(statusBadgeTone('ANULADA'), 'neutral');
 });
 
 test('ruta de inicio por rol', () => {

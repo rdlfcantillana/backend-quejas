@@ -1,5 +1,5 @@
 import type { AuditListParams } from '../types';
-import { priorityLabel, roleLabel, statusLabel } from './labels.ts';
+import { cancelReasonLabel, priorityLabel, roleLabel, statusLabel } from './labels.ts';
 
 export const AUDIT_ENTITY_TYPES = [
   'Complaint',
@@ -125,6 +125,11 @@ export function auditDescription(
       if (to) return `Estado: ${statusLabel(to)}`;
       if (from) return `Estado: ${statusLabel(from)}`;
       return '';
+    }
+    case 'complaint.cancel': {
+      const reason = asText(data.reason);
+      if (!reason) return 'Anulada';
+      return `Anulada: ${cancelReasonLabel(reason)}`;
     }
     case 'complaint.rating': {
       const rating = data.rating;

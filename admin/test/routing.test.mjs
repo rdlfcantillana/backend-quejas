@@ -16,7 +16,7 @@ test('allowedStatusTransitions: SE asignado avanza un paso; sin asignar no puede
 });
 
 test('allowedStatusTransitions: ADMIN y SUPPORT no pueden cambiar el estado', () => {
-  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO']) {
+  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO', 'ANULADA']) {
     assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', false), []);
     assert.deepEqual(allowedStatusTransitions(status, 'SUPPORT', false), []);
     assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', true), []);
@@ -24,12 +24,14 @@ test('allowedStatusTransitions: ADMIN y SUPPORT no pueden cambiar el estado', ()
   }
 });
 
-test('allowedStatusTransitions: SE asignado en REALIZADO no transiciona', () => {
+test('allowedStatusTransitions: SE asignado en REALIZADO o ANULADA no transiciona', () => {
   assert.deepEqual(allowedStatusTransitions('REALIZADO', 'SE', true), []);
+  assert.deepEqual(allowedStatusTransitions('ANULADA', 'SE', true), []);
 });
 
 test('canUnassign solo permite PENDIENTE y EN_PROCESO', () => {
   assert.equal(canUnassign('REALIZADO'), false);
+  assert.equal(canUnassign('ANULADA'), false);
 });
 
 test('buildComplaintsQuery omite vacíos y recorta q', () => {
