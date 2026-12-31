@@ -9,6 +9,7 @@ import { fullName, initials } from '@/lib/format';
 import { roleLabel } from '@/lib/labels';
 import { cn } from '@/lib/cn';
 import { useRealtimeStatus } from '@/hooks/useRealtimeStatus';
+import { offlineIndicatorDelayMs } from '@/lib/realtime';
 import { useAuthStore } from '@/stores/auth.store';
 import { getPageTitle } from './nav-config';
 import { NotificationBell } from './NotificationBell';
@@ -30,18 +31,33 @@ export function Header({ onOpenMenu }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [showOffline, setShowOffline] = useState(false);
+  const [browserOffline, setBrowserOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
   const realtimeConnected = useRealtimeStatus();
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const onOffline = () => setBrowserOffline(true);
+    const onOnline = () => setBrowserOffline(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
 
   useEffect(() => {
     if (realtimeConnected) {
       const resetTimer = window.setTimeout(() => setShowOffline(false), 0);
       return () => window.clearTimeout(resetTimer);
     }
-    const timer = window.setTimeout(() => setShowOffline(true), OFFLINE_INDICATOR_DELAY_MS);
+    const delay = offlineIndicatorDelayMs(!browserOffline, OFFLINE_INDICATOR_DELAY_MS);
+    const timer = window.setTimeout(() => setShowOffline(true), delay);
     return () => window.clearTimeout(timer);
-  }, [realtimeConnected]);
+  }, [realtimeConnected, browserOffline]);
 
   useEffect(() => {
     if (!menuOpen) return;

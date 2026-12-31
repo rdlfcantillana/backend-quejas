@@ -2,7 +2,11 @@ import { io } from 'socket.io-client';
 import type { QueryClient } from '@tanstack/react-query';
 import { refreshAccessToken } from '@/api/client';
 import { eventToQueryKeys, REALTIME_EVENTS } from '@/api/realtimeEvents';
-import { canAttemptAuthRefresh, isAuthSocketError } from '@/lib/realtime';
+import {
+  canAttemptAuthRefresh,
+  isAuthSocketError,
+  resolveRealtimeConnected,
+} from '@/lib/realtime';
 
 export interface ConnectRealtimeOptions {
   /** Devuelve el access token vigente (solo memoria). */
@@ -14,14 +18,27 @@ export interface RealtimeConnection {
   disconnect: () => void;
 }
 
-let realtimeConnected = false;
+let socketConnected = false;
+let browserOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+let realtimeConnected = resolveRealtimeConnected(socketConnected, browserOnline);
 let lastAuthRefreshAt: number | null = null;
 const statusListeners = new Set<() => void>();
 
-function setRealtimeConnected(value: boolean): void {
-  if (realtimeConnected === value) return;
-  realtimeConnected = value;
+function publishRealtimeStatus(): void {
+  const next = resolveRealtimeConnected(socketConnected, browserOnline);
+  if (realtimeConnected === next) return;
+  realtimeConnected = next;
   for (const listener of statusListeners) listener();
+}
+
+function setSocketConnected(value: boolean): void {
+  socketConnected = value;
+  publishRealtimeStatus();
+}
+
+function setBrowserOnline(value: boolean): void {
+  browserOnline = value;
+  publishRealtimeStatus();
 }
 
 export function getRealtimeConnected(): boolean {
@@ -56,15 +73,15 @@ export function connectRealtime({
 
   socket.on('connect', () => {
     lastAuthRefreshAt = null;
-    setRealtimeConnected(true);
+    setSocketConnected(true);
   });
 
   socket.on('disconnect', () => {
-    setRealtimeConnected(false);
+    setSocketConnected(false);
   });
 
   socket.on('connect_error', (error: Error) => {
-    setRealtimeConnected(false);
+    setSocketConnected(false);
     if (!active || !isAuthSocketError(error?.message)) return;
 
     const now = Date.now();
@@ -92,10 +109,28 @@ export function connectRealtime({
     socket.on(event, () => invalidate(event));
   }
 
+  const handleOffline = () => {
+    setBrowserOnline(false);
+    socket.disconnect();
+  };
+
+  const handleOnline = () => {
+    setBrowserOnline(true);
+    if (active && socket.disconnected) {
+      socket.connect();
+    }
+  };
+
+  setBrowserOnline(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+  window.addEventListener('offline', handleOffline);
+  window.addEventListener('online', handleOnline);
+
   return {
     disconnect: () => {
       active = false;
-      setRealtimeConnected(false);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      setSocketConnected(false);
       socket.removeAllListeners();
       socket.disconnect();
     },

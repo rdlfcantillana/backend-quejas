@@ -4,6 +4,8 @@ import { eventToQueryKeys, REALTIME_EVENTS } from '../src/api/realtimeEvents.ts'
 import {
   canAttemptAuthRefresh,
   isAuthSocketError,
+  offlineIndicatorDelayMs,
+  resolveRealtimeConnected,
   SOCKET_AUTH_REFRESH_MIN_INTERVAL_MS,
 } from '../src/lib/realtime.ts';
 
@@ -84,4 +86,16 @@ test('reset tras conexión exitosa vuelve a permitir refresh inmediato', () => {
   assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), false);
   lastAttemptAt = null; // socket.on('connect')
   assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), true);
+});
+
+test('resolveRealtimeConnected exige socket conectado y navegador online', () => {
+  assert.equal(resolveRealtimeConnected(true, true), true);
+  assert.equal(resolveRealtimeConnected(true, false), false);
+  assert.equal(resolveRealtimeConnected(false, true), false);
+  assert.equal(resolveRealtimeConnected(false, false), false);
+});
+
+test('offlineIndicatorDelayMs es inmediato sin red y conserva el retardo con red', () => {
+  assert.equal(offlineIndicatorDelayMs(true, 3_000), 3_000);
+  assert.equal(offlineIndicatorDelayMs(false, 3_000), 0);
 });

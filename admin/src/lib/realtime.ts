@@ -19,6 +19,31 @@ export function isAuthSocketError(message: string | null | undefined): boolean {
 }
 
 /**
+ * Estado efectivo de la conexión en vivo: requiere socket conectado y que el
+ * navegador reporte conectividad. Si el navegador está offline, el estado es
+ * `false` de inmediato sin esperar al ping timeout de Socket.IO.
+ */
+export function resolveRealtimeConnected(
+  socketConnected: boolean,
+  browserOnline: boolean,
+): boolean {
+  return socketConnected && browserOnline;
+}
+
+/**
+ * Retardo antes de mostrar el indicador "Sin conexión en vivo". Si el
+ * navegador reporta `navigator.onLine === false` no se espera: el aviso aparece
+ * de inmediato. Con el navegador online se mantiene el retardo para evitar
+ * parpadeos ante reconexiones breves del socket.
+ */
+export function offlineIndicatorDelayMs(
+  browserOnline: boolean,
+  defaultDelayMs: number,
+): number {
+  return browserOnline ? defaultDelayMs : 0;
+}
+
+/**
  * Limita a un refresh de token por ventana (15 s por defecto) ante una ráfaga
  * de `connect_error` de autenticación.
  */

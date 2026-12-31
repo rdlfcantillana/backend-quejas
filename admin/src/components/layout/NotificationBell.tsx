@@ -120,9 +120,9 @@ export function NotificationBell() {
           id={panelId}
           role="dialog"
           aria-label="Notificaciones"
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-card shadow-overlay"
+          className="fixed inset-x-3 top-16 z-50 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-overlay sm:absolute sm:inset-x-auto sm:left-auto sm:right-0 sm:top-[calc(100%+0.5rem)] sm:w-96 sm:max-h-none"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-3">
             <p className="text-sm font-semibold text-foreground">Notificaciones</p>
             {unreadCount > 0 && (
               <span className="text-xs font-semibold text-primary">
@@ -131,7 +131,7 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto sm:max-h-80 sm:flex-none">
             {notificationsQuery.isLoading && (
               <div className="space-y-2 p-3.5" aria-label="Cargando notificaciones">
                 <div className="skeleton h-4 w-3/4 rounded" aria-hidden="true" />
@@ -205,7 +205,7 @@ export function NotificationBell() {
               ))}
           </div>
 
-          <div className="border-t border-border p-2">
+          <div className="shrink-0 border-t border-border p-2">
             <Button
               type="button"
               variant="ghost"
