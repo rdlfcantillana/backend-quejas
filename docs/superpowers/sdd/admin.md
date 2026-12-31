@@ -22,3 +22,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [00:58] Realtime v2: socket.io-client + invalidación de queries + proxy /socket.io ws:true + refetchInterval 60s (commit 5357858; 96/96 tests).
 - [01:20] v2: campana de notificaciones + indicador conexión + reconexión con token (d343a3e) y fixes de panel móvil/offline inmediato (b14db35). Verificación final: 107/107, tsc/lint/build OK. Base local limpiada de datos de prueba (28 quejas y 3 usuarios).
 - [v3/rudolfdev] Admin: historial, mensajes y calificación en detalle, analítica en dashboard, rango fechas y export CSV (b623517; 118 tests, tsc/lint/build OK).
+- [v3] fix(admin): analítica del dashboard sin desborde a 360px (6e66037; min-w-0/grid-cols-1; scrollWidth 360 verificado; 118/118). Playwright v3 E2E: 9/10 PASS y el 10 tras fix. Datos de prueba V3 borrados de la DB local.
