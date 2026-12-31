@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d16" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Línea de Quejas</title>
+    <script>
+      (() => {
+        try {
+          const stored = localStorage.getItem('ql-theme');
+          const mode = stored ? JSON.parse(stored).state?.mode : undefined;
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (mode === 'dark' || (mode !== 'light' && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch {
+          // Si el almacenamiento no está disponible o el valor es inválido,
+          // se conserva el tema claro por defecto.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
