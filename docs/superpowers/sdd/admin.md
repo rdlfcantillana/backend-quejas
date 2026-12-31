@@ -19,3 +19,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [00:11] admin Tasks 14-16: complete (commits 7ae777e, 24c84e7, 1e4acde; 90/90 tests; impeccable detect exit 0; modal forzado no descartable verificado).
 - [23:35] admin Task 17: complete (commits 0a3f6d7, b9fec30; 90/90 tests, tsc/lint/build ok; Playwright completo 360/768/1280, temas, reduced-motion, teclado; 42 capturas en docs/superpowers/sdd/screenshots/task17/; impeccable detect: único hallazgo overused-font Plus Jakarta Sans, justificado por spec §8.1). Verificación independiente del controlador: tsc/lint/test/build ok.
 - [23:50] Fixes de review en 23ec058 (proxy Vite 4000, change-password fuera de refresh, tipo de addComplaintResponse). Verificación controlador: tsc, lint, 90/90 tests, build OK.
+- [00:58] Realtime v2: socket.io-client + invalidación de queries + proxy /socket.io ws:true + refetchInterval 60s (commit 5357858; 96/96 tests).

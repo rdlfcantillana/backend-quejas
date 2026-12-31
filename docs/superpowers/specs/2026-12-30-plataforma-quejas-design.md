@@ -31,7 +31,7 @@ El proyecto `veterinaria` (Vetia) es la referencia de ingeniería y de diseño d
 - No reescritura del frontend React huérfano: se borra (solo está en `backend-quejas`).
 - No multi-tenant. No facturación. No planes.
 - No notificaciones push en la app móvil (se deja la API de notificaciones en backend; UI de campana queda fuera de v1).
-- No Socket.IO en v1: el panel usa React Query con `refetchInterval` (30 s) en listas activas y el detalle de queja. La app móvil refresca al enfocar. El socket de `backend-quejas` se elimina.
+- ~~No Socket.IO en v1~~ → **Adenda 2026-12-31 (v2): realtime por WebSocket obligatorio.** Ver §15. El socket legacy de Express se eliminó; se implementa un gateway Socket.IO nuevo en NestJS.
 - No roles multi-rol: un usuario, un rol. `UserRole` desaparece.
 - No iOS build de la app. Se verifica web/Android config.
 
@@ -407,3 +407,13 @@ Global:
 - Fotos/adjuntos en quejas.
 - Exportación CSV de quejas.
 - iOS build en EAS.
+
+## 15. Adenda 2026-12-31 — Realtime por WebSocket (v2)
+
+Decisión del usuario: todo cambio de estado, asignación, respuesta y notificación se propaga por WebSocket; el polling queda solo como respaldo.
+
+- Gateway Socket.IO en el backend NestJS (mismo puerto, path `/socket.io`), handshake autenticado con access JWT (`handshake.auth.token`), rechazo de cuentas deleted/inactivas/`mustChangePassword`. Rooms `user:<id>` para todos y `staff` para ADMIN/SUPPORT.
+- Eventos servidor→cliente (detalle en `docs/superpowers/plans/2026-12-31-realtime-sockets.md`): `complaint.created`, `complaint.updated`, `complaint.response.created`, `complaint-type.changed`, `notification.created`.
+- Panel admin: `socket.io-client`, invalidación de React Query por evento; `refetchInterval` de respaldo a 60 s. Proxy Vite `/socket.io` con `ws: true`.
+- App Expo: `socket.io-client`; pantallas recargan silenciosamente al recibir eventos; reconexión al rotar token.
+- Verificación: E2E Playwright de dos contextos exigiendo propagación < 3 s sin recargar ni cambiar de pestaña.
