@@ -18,6 +18,8 @@ interface RealtimeJwtPayload {
   role?: string;
 }
 
+export const SOCKET_UNAUTHORIZED_MESSAGE = 'UNAUTHORIZED';
+
 const STAFF_ROLES: Role[] = ['ADMIN', 'SUPPORT'];
 
 function extractToken(auth: unknown): string | null {
@@ -29,6 +31,18 @@ function extractToken(auth: unknown): string | null {
     ? trimmed.slice(7).trim()
     : trimmed;
   return token.length > 0 ? token : null;
+}
+
+function readSocketUser(data: unknown): RealtimeSocketUser | null {
+  if (data === null || typeof data !== 'object') return null;
+  const raw: unknown = (data as Record<string, unknown>).user;
+  if (raw === null || typeof raw !== 'object') return null;
+  const candidate = raw as Record<string, unknown>;
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0) {
+    return null;
+  }
+  if (typeof candidate.role !== 'string') return null;
+  return { id: candidate.id, role: candidate.role };
 }
 
 @WebSocketGateway({
@@ -52,20 +66,34 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
 
   afterInit(server: Server): void {
     this.realtime.attachServer(server);
+    server.use((socket, next) => {
+      void this.authenticate(socket).then((error) => {
+        if (error) next(error);
+        else next();
+      });
+    });
   }
 
   async handleConnection(client: Socket): Promise<void> {
-    const token = extractToken(client.handshake.auth);
+    const user = readSocketUser(client.data);
+    if (!user) return;
+
+    await client.join(userRoom(user.id));
+    if (STAFF_ROLES.includes(user.role as Role)) {
+      await client.join(STAFF_ROOM);
+    }
+  }
+
+  private async authenticate(socket: Socket): Promise<Error | null> {
+    const token = extractToken(socket.handshake.auth);
     if (!token) {
-      this.reject(client, 'token ausente');
-      return;
+      return this.reject('token ausente');
     }
 
     try {
       const payload = await this.jwt.verifyAsync<RealtimeJwtPayload>(token);
       if (typeof payload?.sub !== 'string' || payload.sub.length === 0) {
-        this.reject(client, 'token inválido');
-        return;
+        return this.reject('token inválido');
       }
 
       const user = await this.prisma.user.findUnique({
@@ -84,27 +112,22 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
         user.isActive === false ||
         user.mustChangePassword
       ) {
-        this.reject(client, 'usuario no autorizado');
-        return;
+        return this.reject('usuario no autorizado');
       }
 
       const socketUser: RealtimeSocketUser = {
         id: user.id,
         role: user.role,
       };
-      (client.data as Record<string, unknown>).user = socketUser;
-
-      await client.join(userRoom(user.id));
-      if (STAFF_ROLES.includes(user.role)) {
-        await client.join(STAFF_ROOM);
-      }
+      (socket.data as Record<string, unknown>).user = socketUser;
+      return null;
     } catch {
-      this.reject(client, 'token inválido o expirado');
+      return this.reject('token inválido o expirado');
     }
   }
 
-  private reject(client: Socket, reason: string): void {
+  private reject(reason: string): Error {
     this.logger.warn(`Conexión WebSocket rechazada: ${reason}`);
-    client.disconnect(true);
+    return new Error(SOCKET_UNAUTHORIZED_MESSAGE);
   }
 }

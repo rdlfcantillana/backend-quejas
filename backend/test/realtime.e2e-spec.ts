@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import * as bcrypt from 'bcryptjs';
@@ -45,6 +46,7 @@ describe('Realtime (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let gateway: RealtimeGateway;
+  let jwtService: JwtService;
   let baseUrl: string;
   let adminToken: string;
   let supportToken: string;
@@ -167,21 +169,31 @@ describe('Realtime (e2e)', () => {
         forceNew: true,
       });
       let settled = false;
-      const finish = (outcome: string) => {
+      const settle = (complete: () => void) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         socket.close();
-        resolve(outcome);
+        complete();
       };
       const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        socket.close();
-        reject(new Error('La conexión no fue rechazada'));
+        settle(() => reject(new Error('La conexión no fue rechazada')));
       }, 3000);
-      socket.once('connect_error', () => finish('connect_error'));
-      socket.on('disconnect', () => finish('disconnect'));
+      socket.once('connect', () => {
+        settle(() => reject(new Error('La conexión se estableció')));
+      });
+      socket.once('connect_error', (error) => {
+        settle(() => resolve(error.message));
+      });
+      socket.once('disconnect', () => {
+        settle(() =>
+          reject(
+            new Error(
+              'La conexión recibió disconnect en vez de connect_error UNAUTHORIZED',
+            ),
+          ),
+        );
+      });
     });
   }
 
@@ -205,6 +217,7 @@ describe('Realtime (e2e)', () => {
     const address = app.getHttpServer().address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
     gateway = app.get(RealtimeGateway);
+    jwtService = app.get(JwtService);
     prisma = app.get(PrismaService);
 
     await resetDemoAccounts();
@@ -458,11 +471,31 @@ describe('Realtime (e2e)', () => {
     });
   });
 
-  it('rechaza conexiones sin token o con token inválido', async () => {
-    const withoutToken = await expectRejectedConnection();
-    expect(['connect_error', 'disconnect']).toContain(withoutToken);
+  it('rechaza conexiones sin token con connect_error UNAUTHORIZED', async () => {
+    expect(await expectRejectedConnection()).toBe('UNAUTHORIZED');
+  });
 
-    const invalidToken = await expectRejectedConnection('token-invalido');
-    expect(['connect_error', 'disconnect']).toContain(invalidToken);
+  it('rechaza token inválido con connect_error UNAUTHORIZED', async () => {
+    expect(await expectRejectedConnection('token-invalido')).toBe(
+      'UNAUTHORIZED',
+    );
+  });
+
+  it('rechaza token expirado con connect_error UNAUTHORIZED', async () => {
+    const expired = jwtService.sign(
+      { sub: ciudadanoId, role: 'CIUDADANO' },
+      { expiresIn: '-10s' },
+    );
+
+    expect(await expectRejectedConnection(expired)).toBe('UNAUTHORIZED');
+  });
+
+  it('rechaza token válido de usuario inexistente con connect_error UNAUTHORIZED', async () => {
+    const ghost = jwtService.sign(
+      { sub: 'usuario-inexistente-e2e', role: 'CIUDADANO' },
+      { expiresIn: '5m' },
+    );
+
+    expect(await expectRejectedConnection(ghost)).toBe('UNAUTHORIZED');
   });
 });
