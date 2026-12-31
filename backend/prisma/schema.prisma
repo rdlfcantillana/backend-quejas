@@ -42,6 +42,7 @@ model User {
   refreshTokens       RefreshToken[]
   passwordResets      PasswordReset[]
   notifications       Notification[]
+  complaintMessages   ComplaintMessage[]
   @@map("users")
 }
 
@@ -97,8 +98,14 @@ model Complaint {
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
   deletedAt    DateTime?
+  rating        Int?
+  ratingComment String?             @db.Text
+  ratedAt       DateTime?
+  resolvedAt    DateTime?
+  reopenedCount Int                 @default(0)
   responses    ComplaintResponse[]
   notifications Notification[]
+  messages     ComplaintMessage[]
   @@index([status])
   @@index([assignedToId])
   @@index([createdById])
@@ -116,6 +123,18 @@ model ComplaintResponse {
   createdAt   DateTime  @default(now())
   @@index([complaintId])
   @@map("complaint_responses")
+}
+
+model ComplaintMessage {
+  id          String    @id @default(uuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  body        String    @db.Text
+  createdAt   DateTime  @default(now())
+  @@index([complaintId])
+  @@map("complaint_messages")
 }
 
 model Notification {

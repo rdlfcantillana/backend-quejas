@@ -1,4 +1,5 @@
 import {
+  IsInt,
   IsOptional,
   IsIn,
   IsString,
@@ -100,4 +101,23 @@ export class CreateResponseDto {
   @MinLength(1)
   @MaxLength(2000)
   response: string;
+}
+
+export class CreateMessageDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  body: string;
+}
+
+export class RateComplaintDto {
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  comment?: string;
 }

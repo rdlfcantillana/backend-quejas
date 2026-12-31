@@ -18,6 +18,11 @@ import { NotificationsService } from './notifications.service';
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  @Get('unread-count')
+  unreadCount(@CurrentUser('id') userId: string) {
+    return this.notificationsService.unreadCount(userId);
+  }
+
   @Get()
   listMine(@CurrentUser('id') userId: string, @Query() query: PaginationDto) {
     return this.notificationsService.listMine(userId, query);

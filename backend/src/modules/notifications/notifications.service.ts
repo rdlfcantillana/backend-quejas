@@ -91,6 +91,13 @@ export class NotificationsService {
     };
   }
 
+  async unreadCount(userId: string): Promise<{ count: number }> {
+    const count = await this.prisma.notification.count({
+      where: { userId, read: false },
+    });
+    return { count };
+  }
+
   async markRead(userId: string, id: string): Promise<NotificationItem> {
     const notification = await this.prisma.notification.findFirst({
       where: { id, userId },

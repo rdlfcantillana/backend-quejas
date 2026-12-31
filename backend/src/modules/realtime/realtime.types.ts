@@ -1,6 +1,7 @@
 import type { ComplaintStatus } from '../../../generated/client';
 import type {
   ComplaintListItem,
+  ComplaintMessageItem,
   ComplaintResponseItem,
 } from '../complaints/complaints.types';
 
@@ -8,6 +9,7 @@ export const REALTIME_EVENTS = {
   complaintCreated: 'complaint.created',
   complaintUpdated: 'complaint.updated',
   complaintResponseCreated: 'complaint.response.created',
+  complaintMessageCreated: 'complaint.message.created',
   complaintTypeChanged: 'complaint-type.changed',
   notificationCreated: 'notification.created',
 } as const;
@@ -28,6 +30,10 @@ export interface RealtimeEventPayloads {
   'complaint.response.created': {
     complaintId: string;
     response: ComplaintResponseItem;
+  };
+  'complaint.message.created': {
+    complaintId: string;
+    message: ComplaintMessageItem;
   };
   'complaint-type.changed': {
     typeId: string;

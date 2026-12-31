@@ -10,6 +10,8 @@ export const NOTIFICATION_MESSAGES = {
   assignedToSe: 'Se te asignó una nueva queja.',
   unassignedFromSe: 'Se te desasignó una queja.',
   responseAdded: 'Se agregó una respuesta a tu queja.',
+  reopenedByCitizen: 'El ciudadano reabrió la queja.',
+  newCitizenMessage: 'Nuevo mensaje del ciudadano en la queja.',
   statusChanged(status: ComplaintStatus): string {
     return 'Tu queja cambió a estado ' + STATUS_LABELS[status] + '.';
   },

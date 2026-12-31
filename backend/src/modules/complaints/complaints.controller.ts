@@ -7,8 +7,10 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { PasswordChangeGuard } from '../../common/guards/password-change.guard';
@@ -22,9 +24,11 @@ import { ComplaintsService } from './complaints.service';
 import {
   AssignComplaintDto,
   CreateComplaintDto,
+  CreateMessageDto,
   CreateResponseDto,
   ListAssignedQueryDto,
   ListComplaintsQueryDto,
+  RateComplaintDto,
   UpdateComplaintStatusDto,
 } from './complaints.dto';
 
@@ -75,9 +79,66 @@ export class ComplaintsController {
     return this.complaintsService.getStats(user);
   }
 
+  @Get('export')
+  @Roles('SUPPORT', 'ADMIN')
+  async exportCsv(
+    @Query() query: ListComplaintsQueryDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { filename, content } = await this.complaintsService.exportCsv(query);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(content);
+  }
+
+  @Get('analytics')
+  @Roles('SUPPORT', 'ADMIN')
+  analytics() {
+    return this.complaintsService.analytics();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.complaintsService.findOne(id, user);
+  }
+
+  @Get(':id/history')
+  history(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.complaintsService.history(id, user);
+  }
+
+  @Get(':id/messages')
+  listMessages(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.listMessages(id, user);
+  }
+
+  @Post(':id/messages')
+  @Roles('CIUDADANO')
+  createMessage(
+    @Param('id') id: string,
+    @Body() dto: CreateMessageDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.createMessage(id, dto, user);
+  }
+
+  @Post(':id/reopen')
+  @Roles('CIUDADANO')
+  reopen(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.complaintsService.reopen(id, user);
+  }
+
+  @Post(':id/rating')
+  @Roles('CIUDADANO')
+  rate(
+    @Param('id') id: string,
+    @Body() dto: RateComplaintDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.rate(id, dto, user);
   }
 
   @Patch(':id/assign')

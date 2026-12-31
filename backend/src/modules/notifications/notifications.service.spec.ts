@@ -183,6 +183,17 @@ describe('NotificationsService', () => {
     ]);
   });
 
+  it('unreadCount cuenta solo las no leídas del usuario', async () => {
+    prisma.notification.count.mockResolvedValue(4);
+
+    const result = await service.unreadCount('u1');
+
+    expect(prisma.notification.count).toHaveBeenCalledWith({
+      where: { userId: 'u1', read: false },
+    });
+    expect(result).toEqual({ count: 4 });
+  });
+
   it('markAllRead actualiza solo las no leídas del usuario', async () => {
     prisma.notification.updateMany.mockResolvedValue({ count: 3 });
 

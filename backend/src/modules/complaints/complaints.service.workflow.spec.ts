@@ -179,7 +179,7 @@ describe('ComplaintsService workflow', () => {
       expect(result.status).toBe('REALIZADO');
       expect(prisma.complaint.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
-        data: { status: 'REALIZADO' },
+        data: { status: 'REALIZADO', resolvedAt: expect.any(Date) },
       });
       expect(notifications.create).toHaveBeenCalledWith({
         userId: 'cit1',
@@ -247,7 +247,7 @@ describe('ComplaintsService workflow', () => {
       expect(result.status).toBe('REALIZADO');
       expect(prisma.complaint.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
-        data: { status: 'REALIZADO' },
+        data: { status: 'REALIZADO', resolvedAt: expect.any(Date) },
       });
     });
 
