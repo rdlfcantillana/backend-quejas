@@ -232,27 +232,23 @@ describe('ComplaintsService workflow', () => {
       expect(prisma.complaint.update).not.toHaveBeenCalled();
     });
 
-    it('ADMIN puede cualquier transición entre estados distintos', async () => {
-      const actor = user({ id: 'admin1', role: 'ADMIN' });
-      prisma.complaint.findFirst
-        .mockResolvedValueOnce(loadRow({ status: 'PENDIENTE' }))
-        .mockResolvedValueOnce(detailRow({ status: 'REALIZADO' }));
-
-      const result = await service.changeStatus(
-        'c1',
-        { status: 'REALIZADO' },
-        actor,
+    it('SE asignado no puede volver de REALIZADO a EN_PROCESO (403)', async () => {
+      const actor = user({ id: 'se1', role: 'SE' });
+      prisma.complaint.findFirst.mockResolvedValueOnce(
+        loadRow({ status: 'REALIZADO' }),
       );
 
-      expect(result.status).toBe('REALIZADO');
-      expect(prisma.complaint.update).toHaveBeenCalledWith({
-        where: { id: 'c1' },
-        data: { status: 'REALIZADO', resolvedAt: expect.any(Date) },
-      });
+      await expectAppError(
+        service.changeStatus('c1', { status: 'EN_PROCESO' }, actor),
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        'No puedes realizar esa transición de estado',
+      );
+      expect(prisma.complaint.update).not.toHaveBeenCalled();
     });
 
     it('cambiar al mismo estado responde 409 La queja ya se encuentra en ese estado', async () => {
-      const actor = user({ id: 'admin1', role: 'ADMIN' });
+      const actor = user({ id: 'se1', role: 'SE' });
       prisma.complaint.findFirst.mockResolvedValueOnce(
         loadRow({ status: 'EN_PROCESO' }),
       );
@@ -544,8 +540,8 @@ describe('ComplaintsService workflow', () => {
       expect(result.status).toBe('EN_PROCESO');
     });
 
-    it('ADMIN agrega respuesta en cualquier estado', async () => {
-      const actor = user({ id: 'admin1', role: 'ADMIN' });
+    it('SE asignado agrega respuesta en queja REALIZADO sin cambiar estado', async () => {
+      const actor = user({ id: 'se1', role: 'SE' });
       prisma.complaint.findFirst
         .mockResolvedValueOnce(
           loadRow({ status: 'REALIZADO', assignedToId: 'se1' }),
@@ -553,6 +549,7 @@ describe('ComplaintsService workflow', () => {
         .mockResolvedValueOnce(
           detailRow({
             status: 'REALIZADO',
+            assignedToId: 'se1',
             responses: [responseRow()],
           }),
         );

@@ -1625,10 +1625,7 @@ export class ComplaintsService {
         code: ErrorCode.CONFLICT,
       });
     }
-    if (
-      actor.role === 'SE' &&
-      !ALLOWED_SE_TRANSITIONS[complaint.status].includes(dto.status)
-    ) {
+    if (!ALLOWED_SE_TRANSITIONS[complaint.status].includes(dto.status)) {
       throw new AppException(INVALID_TRANSITION_MESSAGE, HttpStatus.FORBIDDEN, {
         code: ErrorCode.FORBIDDEN,
       });

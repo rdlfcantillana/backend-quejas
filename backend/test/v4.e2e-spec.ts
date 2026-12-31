@@ -501,9 +501,14 @@ describe('v4 endpoints (e2e)', () => {
       .expect(200);
     expect(c1Detail.body.data.assignedTo).toMatchObject({ id: seId });
 
+    await request(server())
+      .patch(`/api/v1/complaints/${c2}/status`)
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ status: 'EN_PROCESO' })
+      .expect(200);
     const c2Realizado = await request(server())
       .patch(`/api/v1/complaints/${c2}/status`)
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Authorization', `Bearer ${seToken}`)
       .send({ status: 'REALIZADO' })
       .expect(200);
     expect(c2Realizado.body.data.status).toBe('REALIZADO');

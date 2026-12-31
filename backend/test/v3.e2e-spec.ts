@@ -208,10 +208,23 @@ describe('v3 endpoints (e2e)', () => {
 
     const finished = await request(server())
       .patch(`/api/v1/complaints/${complaintId}/status`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ status: 'REALIZADO' })
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ status: 'EN_PROCESO' })
       .expect(200);
     expect(finished.body).toMatchObject({
+      success: true,
+      data: {
+        id: complaintId,
+        status: 'EN_PROCESO',
+      },
+    });
+
+    const resolved = await request(server())
+      .patch(`/api/v1/complaints/${complaintId}/status`)
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ status: 'REALIZADO' })
+      .expect(200);
+    expect(resolved.body).toMatchObject({
       success: true,
       data: {
         id: complaintId,
@@ -228,7 +241,7 @@ describe('v3 endpoints (e2e)', () => {
       .get('/api/v1/notifications/unread-count')
       .set('Authorization', `Bearer ${ciudadanoToken}`)
       .expect(200);
-    expect(unreadAfterStatus.body.data.count).toBe(unreadBefore + 1);
+    expect(unreadAfterStatus.body.data.count).toBe(unreadBefore + 2);
 
     const rated = await request(server())
       .post(`/api/v1/complaints/${complaintId}/rating`)

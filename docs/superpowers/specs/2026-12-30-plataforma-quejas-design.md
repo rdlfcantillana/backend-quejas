@@ -170,9 +170,11 @@ Ninguna respuesta incluye `passwordHash` (`sanitizeResponse` del interceptor ade
 | GET | `/complaints/:id` | ADMIN, SUPPORT, dueño CIUDADANO, SE asignado | Detalle con `type`, `createdBy`, `assignedTo`, `responses[]`. Un ciudadano solo ve las suyas (404 si no es suya). |
 | PATCH | `/complaints/:id/assign` | SUPPORT, ADMIN | `{ assignedToId }`; valida que el destino sea `SE` activo. Notifica al SE. |
 | PATCH | `/complaints/:id/unassign` | SUPPORT, ADMIN | Solo si estado `PENDIENTE` o `EN_PROCESO`. |
-| PATCH | `/complaints/:id/status` | SE asignado, ADMIN | `{ status }`. Reglas: `PENDIENTE → EN_PROCESO` (SE), `EN_PROCESO → REALIZADO` (SE), ADMIN puede cualquier transición. Notifica al ciudadano. |
-| POST | `/complaints/:id/responses` | SE asignado, ADMIN | `{ response (1..2000) }`. Si la queja está `PENDIENTE`, la pasa a `EN_PROCESO`. Notifica al ciudadano. |
+| PATCH | `/complaints/:id/status` | SE asignado | `{ status }`. Reglas: `PENDIENTE → EN_PROCESO`, `EN_PROCESO → REALIZADO`. Notifica al ciudadano. |
+| POST | `/complaints/:id/responses` | SE asignado | `{ response (1..2000) }`. Si la queja está `PENDIENTE`, la pasa a `EN_PROCESO`. Notifica al ciudadano. |
 | DELETE | `/complaints/:id` | ADMIN | Soft delete (`deletedAt`). |
+
+Solo el agente SE asignado cambia el estado y responde; ADMIN/SUPPORT asignan, desasignan, editan, duplican y eliminan.
 
 Todas las listas devuelven objetos anidados con la misma forma (no hay campos planos alternos): `{ id, description, status, type: { id, name }, createdBy: { id, name, lastname }, assignedTo: { id, name, lastname } | null, locationLat, locationLon, createdAt, updatedAt, responsesCount? }`. `responsesCount` solo en listas admin/soporte.
 

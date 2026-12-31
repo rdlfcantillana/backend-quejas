@@ -220,7 +220,7 @@ export class ComplaintsController {
   }
 
   @Patch(':id/status')
-  @Roles('SE', 'ADMIN')
+  @Roles('SE')
   changeStatus(
     @Param('id') id: string,
     @Body() dto: UpdateComplaintStatusDto,
@@ -230,7 +230,7 @@ export class ComplaintsController {
   }
 
   @Post(':id/responses')
-  @Roles('SE', 'ADMIN')
+  @Roles('SE')
   addResponse(
     @Param('id') id: string,
     @Body() dto: CreateResponseDto,

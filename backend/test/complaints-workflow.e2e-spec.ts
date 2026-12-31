@@ -295,6 +295,95 @@ describe('Complaints workflow (e2e)', () => {
     });
   });
 
+  it('solo el SE asignado cambia estado y responde; ADMIN y SUPPORT reciben 403', async () => {
+    const complaintId = await createComplaint('solo-se');
+
+    await request(server())
+      .patch(`/api/v1/complaints/${complaintId}/assign`)
+      .set('Authorization', `Bearer ${supportToken}`)
+      .send({ assignedToId: seId })
+      .expect(200);
+
+    for (const token of [adminToken, supportToken]) {
+      const statusRes = await request(server())
+        .patch(`/api/v1/complaints/${complaintId}/status`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ status: 'EN_PROCESO' })
+        .expect(403);
+      expect(statusRes.body).toMatchObject({
+        success: false,
+        error: { code: 'FORBIDDEN' },
+      });
+
+      const responseRes = await request(server())
+        .post(`/api/v1/complaints/${complaintId}/responses`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ response: 'Intento sin permiso' })
+        .expect(403);
+      expect(responseRes.body).toMatchObject({
+        success: false,
+        error: { code: 'FORBIDDEN' },
+      });
+    }
+
+    const stored = await prisma.complaint.findUniqueOrThrow({
+      where: { id: complaintId },
+    });
+    expect(stored.status).toBe('PENDIENTE');
+  });
+
+  it('SE asignado no puede saltar a REALIZADO desde PENDIENTE (403)', async () => {
+    const complaintId = await createComplaint('transicion-invalida');
+
+    await request(server())
+      .patch(`/api/v1/complaints/${complaintId}/assign`)
+      .set('Authorization', `Bearer ${supportToken}`)
+      .send({ assignedToId: seId })
+      .expect(200);
+
+    const res = await request(server())
+      .patch(`/api/v1/complaints/${complaintId}/status`)
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ status: 'REALIZADO' })
+      .expect(403);
+    expect(res.body).toMatchObject({
+      success: false,
+      message: 'No puedes realizar esa transición de estado',
+      error: { code: 'FORBIDDEN' },
+    });
+  });
+
+  it('SE no asignado no puede responder ni cambiar estado de queja ajena (404)', async () => {
+    const complaintId = await createComplaint('ajena-respuesta');
+
+    const responseRes = await request(server())
+      .post(`/api/v1/complaints/${complaintId}/responses`)
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ response: 'Intento sin asignación' })
+      .expect(404);
+    expect(responseRes.body).toMatchObject({
+      success: false,
+      message: 'Queja no encontrada',
+      error: { code: 'NOT_FOUND' },
+    });
+
+    const statusRes = await request(server())
+      .patch(`/api/v1/complaints/${complaintId}/status`)
+      .set('Authorization', `Bearer ${seToken}`)
+      .send({ status: 'EN_PROCESO' })
+      .expect(404);
+    expect(statusRes.body).toMatchObject({
+      success: false,
+      message: 'Queja no encontrada',
+      error: { code: 'NOT_FOUND' },
+    });
+
+    const responses = await prisma.complaintResponse.count({
+      where: { complaintId },
+    });
+    expect(responses).toBe(0);
+  });
+
   it('SUPPORT puede asignar y desasignar; ADMIN puede eliminar la queja (soft)', async () => {
     const complaintId = await createComplaint('reasignar');
 
