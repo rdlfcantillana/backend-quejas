@@ -95,7 +95,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
   const listQuery = useQuery({
     queryKey: ['complaints', 'list', mode, params],
     queryFn: () => (isAll ? listComplaints(params) : listAssignedComplaints(params)),
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
     placeholderData: keepPreviousData,
   });
 

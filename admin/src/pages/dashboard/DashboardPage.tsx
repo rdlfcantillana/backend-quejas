@@ -29,7 +29,7 @@ export function DashboardPage() {
   const statsQuery = useQuery({
     queryKey: ['complaints', 'stats'],
     queryFn: getComplaintStats,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
   });
 
   const latestQuery = useQuery({
@@ -38,7 +38,7 @@ export function DashboardPage() {
       canManage
         ? listComplaints({ page: 1, limit: 5, sort: 'createdAt', order: 'desc' })
         : listAssignedComplaints({ page: 1, limit: 5, sort: 'createdAt', order: 'desc' }),
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
     enabled: Boolean(role),
   });
 

@@ -84,7 +84,7 @@ export function ComplaintDetailPage() {
   const detailQuery = useQuery({
     queryKey: ['complaints', 'detail', id],
     queryFn: () => getComplaint(id as string),
-    refetchInterval: 20_000,
+    refetchInterval: 60_000,
     enabled: Boolean(id),
   });
 

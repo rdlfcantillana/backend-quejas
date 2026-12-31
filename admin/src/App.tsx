@@ -15,6 +15,7 @@ import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { RouteFallback } from '@/components/shared/RouteFallback';
 import { homePathForRole } from '@/lib/roles';
 import { bootstrapSession, startSessionKeepAlive } from '@/lib/session';
+import { connectRealtime } from '@/api/realtime';
 import { useAuthStore } from '@/stores/auth.store';
 
 const NotFoundPage = lazy(() =>
@@ -60,6 +61,21 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function RealtimeBridge() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const connection = connectRealtime({
+      getToken: () => useAuthStore.getState().accessToken,
+      queryClient,
+    });
+    return () => connection.disconnect();
+  }, [accessToken]);
+
+  return null;
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -118,6 +134,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster position="bottom-right" richColors closeButton duration={5000} />
+      <RealtimeBridge />
       <BrowserRouter>
         <ScrollToTop />
         <SessionRedirect />

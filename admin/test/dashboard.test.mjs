@@ -23,7 +23,7 @@ test('api/complaints.ts cubre endpoints de quejas', () => {
 test('DashboardPage usa stats y últimas quejas con polling y estados', () => {
   const src = read('pages/dashboard/DashboardPage.tsx');
   for (const token of [
-    'refetchInterval: 30_000',
+    'refetchInterval: 60_000',
     'listAssignedComplaints',
     'Sin asignar',
     'Mis asignadas',

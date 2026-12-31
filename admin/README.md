@@ -49,6 +49,14 @@ npm run build     # tsc -b && vite build
 - `src/lib/` — lógica pura sin React, testeable con `node --test`.
 - `src/stores/` — sesión (access token solo en memoria) y tema claro/oscuro/sistema.
 
+## Tiempo real
+
+- `src/api/realtime.ts` conecta Socket.IO al mismo origen (`path: '/socket.io'`) con el access token en `handshake.auth.token`.
+- `src/api/realtimeEvents.ts` mapea eventos del servidor (`complaint.created`, `complaint.updated`, `complaint.response.created`, `complaint-type.changed`, `notification.created`) a las query keys de React Query que se invalidan.
+- `App.tsx` abre la conexión solo con sesión activa y la cierra al hacer logout o limpiar el token.
+- En desarrollo, Vite proxya `/socket.io` (con `ws: true`) al mismo destino que `/api` (`ADMIN_API_PROXY` o `http://localhost:4000`).
+- El polling queda como respaldo con `refetchInterval` de 60 s en listado, detalle y dashboard.
+
 ## Seguridad y sesión
 
 - El access token vive solo en memoria; el refresh viaja en la cookie HttpOnly `ql_rt`.

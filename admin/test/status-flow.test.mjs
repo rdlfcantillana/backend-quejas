@@ -16,7 +16,7 @@ test('ComplaintDetailPage expone detalle, respuestas, enlace OSM y acciones SE',
   for (const token of [
     'openstreetmap.org',
     'rel="noopener noreferrer"',
-    'refetchInterval: 20_000',
+    'refetchInterval: 60_000',
     "'Aún no hay respuestas para esta queja.'",
     "'Enviar respuesta'",
     "'Iniciar atención'",
