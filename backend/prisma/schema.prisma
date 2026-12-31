@@ -1,5 +1,3 @@
-// Scaffold mínimo para que `postinstall` (`prisma generate`) funcione en Task 1.
-// Task 2 reemplaza este archivo con el schema completo.
 generator client {
   provider     = "prisma-client"
   output       = "../generated"
@@ -8,4 +6,139 @@ generator client {
 
 datasource db {
   provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  SUPPORT
+  SE
+  CIUDADANO
+}
+
+enum ComplaintStatus {
+  PENDIENTE
+  EN_PROCESO
+  REALIZADO
+}
+
+model User {
+  id                  String              @id @default(uuid())
+  name                String
+  lastname            String
+  ci                  String              @unique
+  email               String              @unique
+  passwordHash        String
+  role                Role                @default(CIUDADANO)
+  isActive            Boolean             @default(true)
+  failedLoginAttempts Int                 @default(0)
+  lockedUntil         DateTime?
+  mustChangePassword  Boolean             @default(false)
+  deletedAt           DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  complaintsCreated   Complaint[]         @relation("ComplaintCreatedBy")
+  complaintsAssigned  Complaint[]         @relation("ComplaintAssignedTo")
+  responses           ComplaintResponse[]
+  refreshTokens       RefreshToken[]
+  passwordResets      PasswordReset[]
+  notifications       Notification[]
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash       String
+  codeExpiresAt  DateTime
+  codeAttempts   Int       @default(0)
+  tokenHash      String?
+  tokenExpiresAt DateTime?
+  consumedAt     DateTime?
+  requestedIp    String?
+  createdAt      DateTime  @default(now())
+  @@index([userId])
+  @@map("password_resets")
+}
+
+model ComplaintType {
+  id         String      @id @default(uuid())
+  name       String      @unique
+  active     Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  complaints Complaint[]
+  @@map("complaint_types")
+}
+
+model Complaint {
+  id           String              @id @default(uuid())
+  description  String              @db.Text
+  typeId       String
+  type         ComplaintType       @relation(fields: [typeId], references: [id])
+  status       ComplaintStatus     @default(PENDIENTE)
+  createdById  String
+  createdBy    User                @relation("ComplaintCreatedBy", fields: [createdById], references: [id])
+  assignedToId String?
+  assignedTo   User?               @relation("ComplaintAssignedTo", fields: [assignedToId], references: [id])
+  locationLat  Float?
+  locationLon  Float?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  deletedAt    DateTime?
+  responses    ComplaintResponse[]
+  notifications Notification[]
+  @@index([status])
+  @@index([assignedToId])
+  @@index([createdById])
+  @@index([typeId])
+  @@map("complaints")
+}
+
+model ComplaintResponse {
+  id          String    @id @default(uuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  response    String    @db.Text
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  @@index([complaintId])
+  @@map("complaint_responses")
+}
+
+model Notification {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  complaintId String?
+  complaint   Complaint? @relation(fields: [complaintId], references: [id])
+  message     String
+  read        Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+  @@index([createdAt])
+  @@map("audit_logs")
 }
