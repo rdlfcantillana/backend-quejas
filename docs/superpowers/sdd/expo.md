@@ -26,3 +26,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [v3/rudolfdev] App: reabrir, calificar, comentar, unread-count (9c29c38; 53 tests, export web OK).
 - [v4] Sin cambios en la app; suite 53/53 verde con backend v4. Avisos sigue recibiendo notificaciones nuevas (soporte/admin reciben adicionales propias).
 - [v5/rudolfdev] App Anulada: badge + motivo/nota, sin botones de calificar/reabrir/comentar (9c3882b; 56 tests, export web OK).
+- [diseño/rudolfdev] App: identidad cívica petróleo #0E4F52 + marigold #E8A21C sobre papel #F4EFE4, dark por useColorScheme, sistema tipográfico, pulido de componentes/pantallas (46ae5ed). 56/56, export web OK, 29 capturas 360/390 claro/oscuro, AA 82 pares, impeccable 0 hallazgos; reporte design-app-report.md.
