@@ -1,0 +1,11 @@
+// Scaffold mínimo para que `postinstall` (`prisma generate`) funcione en Task 1.
+// Task 2 reemplaza este archivo con el schema completo.
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
