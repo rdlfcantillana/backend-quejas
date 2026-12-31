@@ -7,27 +7,42 @@ import { cn } from '@/lib/cn';
 interface FilterBarProps {
   search?: ReactNode;
   filters?: ReactNode;
+  /** Segunda fila: rangos de fecha, metadatos y acciones. */
+  secondary?: ReactNode;
   trailing?: ReactNode;
   className?: string;
 }
 
-export function FilterBar({ search, filters, trailing, className }: FilterBarProps) {
+export function FilterBar({
+  search,
+  filters,
+  secondary,
+  trailing,
+  className,
+}: FilterBarProps) {
   return (
     <Card
       className={cn(
-        'mb-5 flex flex-col gap-2.5 border-border p-3 sm:flex-row sm:flex-wrap sm:items-center',
+        'mb-5 flex flex-col gap-2.5 border-border p-3',
         className,
       )}
     >
-      {search && <div className="w-full min-w-0 sm:max-w-md sm:flex-1">{search}</div>}
-      {filters && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-          {filters}
-        </div>
-      )}
-      {trailing && (
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:ml-auto">
-          {trailing}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+        {search && <div className="w-full min-w-0 sm:max-w-md sm:flex-1">{search}</div>}
+        {filters && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            {filters}
+          </div>
+        )}
+        {trailing && (
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:ml-auto">
+            {trailing}
+          </div>
+        )}
+      </div>
+      {secondary && (
+        <div className="flex flex-col gap-2.5 border-t border-border pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          {secondary}
         </div>
       )}
     </Card>

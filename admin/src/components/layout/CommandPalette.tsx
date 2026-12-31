@@ -197,7 +197,7 @@ export function CommandPalette({ open, onClose, triggerRef }: CommandPaletteProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-overlay p-4 pt-[10vh] sm:pt-[14vh]"
+      className="modal-overlay fixed inset-0 z-50 flex items-start justify-center bg-overlay p-4 pt-[10vh] backdrop-blur-[2px] sm:pt-[14vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -208,7 +208,7 @@ export function CommandPalette({ open, onClose, triggerRef }: CommandPaletteProp
         aria-modal="true"
         aria-label="Búsqueda rápida"
         onKeyDown={handlePanelKeyDown}
-        className="flex max-h-[70vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-modal"
+        className="modal-panel flex max-h-[70vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-modal"
       >
         <div className="flex items-center gap-2 border-b border-border px-3">
           <Search
@@ -276,7 +276,7 @@ export function CommandPalette({ open, onClose, triggerRef }: CommandPaletteProp
                 >
                   <p
                     id={headingId}
-                    className="px-2.5 pb-1 pt-1.5 text-label-caps uppercase text-muted-foreground"
+                    className="px-2.5 pb-1 pt-2 text-xs font-semibold text-muted-foreground"
                   >
                     {section.title}
                   </p>
@@ -294,8 +294,8 @@ export function CommandPalette({ open, onClose, triggerRef }: CommandPaletteProp
                         onClick={() => selectItem(item)}
                         className={
                           active
-                            ? 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-primary-soft px-2.5 py-2 text-sm text-primary-soft-foreground'
-                            : 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-foreground hover:bg-muted'
+                            ? 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-primary-soft px-2.5 py-2 text-sm text-primary-soft-foreground transition-colors motion-reduce:transition-none'
+                            : 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted motion-reduce:transition-none'
                         }
                       >
                         <span className="min-w-0 flex-1">

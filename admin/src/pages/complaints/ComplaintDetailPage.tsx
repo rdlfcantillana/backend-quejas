@@ -7,6 +7,7 @@ import {
   Copy,
   ExternalLink,
   MapPin,
+  MessageSquare,
   Pencil,
   Send,
   Star,
@@ -31,8 +32,9 @@ import { DuplicateComplaintModal } from '@/components/complaints/DuplicateCompla
 import { EditComplaintModal } from '@/components/complaints/EditComplaintModal';
 import { StatusPipeline } from '@/components/complaints/StatusPipeline';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { LoadingState } from '@/components/shared/LoadingState';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { UpdatedAgo } from '@/components/shared/UpdatedAgo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -56,7 +58,7 @@ import {
   statusEnteredAt,
 } from '@/lib/complaints';
 import { formatDateTime } from '@/lib/date';
-import { fullName, truncate } from '@/lib/format';
+import { fullName, initials, truncate } from '@/lib/format';
 import {
   PRIORITY_LABELS,
   PRIORITY_ORDER,
@@ -85,6 +87,46 @@ function errorStatus(err: unknown): number | undefined {
     | null
     | undefined;
   return candidate?.response?.status;
+}
+
+function DetailSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-live="polite" className="space-y-4">
+      <span className="sr-only">Cargando queja…</span>
+      <div className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-5 w-24 rounded-sm" />
+          <Skeleton className="h-5 w-14 rounded-sm" />
+          <Skeleton className="h-5 w-28 rounded-sm" />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="space-y-1.5">
+              <Skeleton className="h-2.5 w-16" />
+              <Skeleton className="h-3.5 w-28 max-w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+        <div className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-8 w-32" />
+        </div>
+      </div>
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-4/5" />
+      </div>
+    </div>
+  );
 }
 
 export function ComplaintDetailPage() {
@@ -249,7 +291,7 @@ export function ComplaintDetailPage() {
       <div>
         {backLink}
         <PageHeader title="Detalle de la queja" />
-        <LoadingState />
+        <DetailSkeleton />
       </div>
     );
   }
@@ -292,7 +334,7 @@ export function ComplaintDetailPage() {
       <div>
         {backLink}
         <PageHeader title="Detalle de la queja" />
-        <LoadingState />
+        <DetailSkeleton />
       </div>
     );
   }
@@ -403,10 +445,11 @@ export function ComplaintDetailPage() {
               )}
               {canCancel && (
                 <Button
-                  variant="destructive"
+                  variant="outline"
                   size="sm"
                   onClick={() => setCancelOpen(true)}
                   leftIcon={<Ban size={15} aria-hidden="true" />}
+                  className="border-destructive/40 text-destructive hover:border-destructive/60 hover:bg-destructive-soft hover:text-destructive-strong"
                 >
                   Anular queja
                 </Button>
@@ -455,7 +498,7 @@ export function ComplaintDetailPage() {
         )}
 
         <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
-          <dl className="grid flex-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          <dl className="flex flex-1 flex-wrap content-start gap-x-8 gap-y-3 text-sm">
             <div className="min-w-0">
               <dt className="text-xs font-medium text-muted-foreground">
                 Ciudadano
@@ -468,7 +511,7 @@ export function ComplaintDetailPage() {
               <dt className="text-xs font-medium text-muted-foreground">
                 Creada
               </dt>
-              <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
+              <dd className="whitespace-nowrap font-mono text-[0.8125rem] tabular-nums text-foreground">
                 {formatDateTime(complaint.createdAt)}
               </dd>
             </div>
@@ -476,7 +519,7 @@ export function ComplaintDetailPage() {
               <dt className="text-xs font-medium text-muted-foreground">
                 Actualizada
               </dt>
-              <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
+              <dd className="whitespace-nowrap font-mono text-[0.8125rem] tabular-nums text-foreground">
                 {formatDateTime(complaint.updatedAt)}
               </dd>
             </div>
@@ -485,7 +528,7 @@ export function ComplaintDetailPage() {
                 <dt className="text-xs font-medium text-muted-foreground">
                   Resuelta
                 </dt>
-                <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
+                <dd className="whitespace-nowrap font-mono text-[0.8125rem] tabular-nums text-foreground">
                   {formatDateTime(complaint.resolvedAt)}
                 </dd>
               </div>
@@ -495,7 +538,7 @@ export function ComplaintDetailPage() {
                 <dt className="text-xs font-medium text-muted-foreground">
                   Anulada
                 </dt>
-                <dd className="font-mono text-[0.8125rem] tabular-nums text-foreground">
+                <dd className="whitespace-nowrap font-mono text-[0.8125rem] tabular-nums text-foreground">
                   {formatDateTime(complaint.cancelledAt)}
                 </dd>
               </div>
@@ -604,7 +647,7 @@ export function ComplaintDetailPage() {
       </Card>
 
       <Card className="mt-4 p-4 sm:p-5">
-        <h2 className="text-[0.9375rem] font-semibold text-foreground">
+        <h2 className="font-display text-headline-sm text-foreground">
           Descripción
         </h2>
         <p className="mt-3 whitespace-pre-wrap break-words text-body-md leading-relaxed text-foreground">
@@ -612,12 +655,12 @@ export function ComplaintDetailPage() {
         </p>
 
         <div className="mt-5 border-t border-border pt-4">
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
+          <h2 className="font-display text-headline-sm text-foreground">
             Ubicación
           </h2>
           {hasLocation ? (
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <span className="inline-flex items-center gap-1.5 tabular-nums text-foreground">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-foreground">
                 <MapPin size={15} aria-hidden="true" className="text-muted-foreground" />
                 {complaint.locationLat!.toFixed(6)},{' '}
                 {complaint.locationLon!.toFixed(6)}
@@ -641,30 +684,44 @@ export function ComplaintDetailPage() {
       </Card>
 
       <Card className="mt-4 p-4 sm:p-5">
-        <h2 className="text-[0.9375rem] font-semibold text-foreground">
+        <h2 className="font-display text-headline-sm text-foreground">
           Respuestas
         </h2>
 
         {complaint.responses.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {'Aún no hay respuestas para esta queja.'}
-          </p>
+          <EmptyState
+            variant="inline"
+            icon={MessageSquare}
+            title="Sin respuestas todavía"
+            description={'Aún no hay respuestas para esta queja.'}
+            className="mt-3"
+          />
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-3 space-y-2.5">
             {complaint.responses.map((response, index) => (
               <li
                 key={response.id ?? `${response.createdAt}-${index}`}
-                className="rounded-md border border-border bg-surface-container-low p-3.5"
+                className="flex gap-3 rounded-md border border-primary/20 bg-primary-soft/35 p-3.5"
               >
-                <p className="text-sm font-semibold text-foreground">
-                  {fullName(response.createdBy)}
-                </p>
-                <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
-                  {formatDateTime(response.createdAt)}
-                </p>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-                  {response.response}
-                </p>
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-[0.6875rem] font-bold text-primary-foreground"
+                >
+                  {initials(fullName(response.createdBy))}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <p className="text-sm font-semibold text-foreground">
+                      {fullName(response.createdBy)}
+                    </p>
+                    <p className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
+                      {formatDateTime(response.createdAt)}
+                    </p>
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                    {response.response}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -678,7 +735,7 @@ export function ComplaintDetailPage() {
           !canSendResponse &&
           !isFinalized &&
           (role === 'ADMIN' || role === 'SUPPORT') && (
-            <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
+            <p className="mt-5 rounded-md border border-border bg-surface-container-low px-3.5 py-2.5 text-xs text-muted-foreground">
               Solo el agente SE asignado puede responder esta queja.
             </p>
           )
@@ -799,7 +856,7 @@ export function ComplaintDetailPage() {
       </Card>
 
       <Card className="mt-4 p-4 sm:p-5">
-        <h2 className="text-[0.9375rem] font-semibold text-foreground">
+        <h2 className="font-display text-headline-sm text-foreground">
           Mensajes del ciudadano
         </h2>
 
@@ -826,25 +883,39 @@ export function ComplaintDetailPage() {
             </Button>
           </div>
         ) : (messagesQuery.data ?? []).length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Sin mensajes del ciudadano.
-          </p>
+          <EmptyState
+            variant="inline"
+            icon={MessageSquare}
+            title="Sin mensajes por ahora"
+            description="Sin mensajes del ciudadano."
+            className="mt-3"
+          />
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-3 space-y-2.5">
             {(messagesQuery.data ?? []).map((message) => (
               <li
                 key={message.id}
-                className="rounded-md border border-border bg-surface-container-low p-3.5"
+                className="flex gap-3 rounded-md border border-border bg-surface-container-low p-3.5"
               >
-                <p className="text-sm font-semibold text-foreground">
-                  {fullName(message.author)}
-                </p>
-                <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
-                  {formatDateTime(message.createdAt)}
-                </p>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-                  {message.body}
-                </p>
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-[0.6875rem] font-bold text-muted-foreground"
+                >
+                  {initials(fullName(message.author))}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <p className="text-sm font-semibold text-foreground">
+                      {fullName(message.author)}
+                    </p>
+                    <p className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
+                      {formatDateTime(message.createdAt)}
+                    </p>
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                    {message.body}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -853,7 +924,7 @@ export function ComplaintDetailPage() {
 
       {complaint.rating != null && (
         <Card className="mt-4 p-4 sm:p-5">
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
+          <h2 className="font-display text-headline-sm text-foreground">
             Calificación
           </h2>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -879,7 +950,7 @@ export function ComplaintDetailPage() {
               {complaint.rating} / 5
             </span>
             {complaint.ratedAt && (
-              <span className="text-xs text-muted-foreground">
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {formatDateTime(complaint.ratedAt)}
               </span>
             )}
@@ -893,7 +964,7 @@ export function ComplaintDetailPage() {
       )}
 
       <Card className="mt-4 p-4 sm:p-5">
-        <h2 className="text-[0.9375rem] font-semibold text-foreground">
+        <h2 className="font-display text-headline-sm text-foreground">
           Historial
         </h2>
 
@@ -920,31 +991,34 @@ export function ComplaintDetailPage() {
             </Button>
           </div>
         ) : (historyQuery.data ?? []).length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Aún no hay historial para esta queja.
-          </p>
+          <EmptyState
+            variant="inline"
+            title="Sin historial"
+            description="Aún no hay historial para esta queja."
+            className="mt-3"
+          />
         ) : (
-          <ol className="mt-3 space-y-4 border-l border-border pl-4">
+          <ol className="mt-4 space-y-3.5 border-l border-border pl-4">
             {(historyQuery.data ?? []).map((entry) => {
+              const label = historyActionLabel(entry.action);
               const description = auditDescription(
                 entry.action,
                 entry.details,
               );
+              const distinct = Boolean(description) && description !== label;
               return (
                 <li key={entry.id} className="relative">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[1.3125rem] top-1.5 size-2 rounded-full bg-primary"
+                    className="absolute -left-[1.3125rem] top-1.5 size-2 rounded-full bg-primary ring-4 ring-card"
                   />
-                  <p className="text-sm font-semibold text-foreground">
-                    {historyActionLabel(entry.action)}
-                  </p>
-                  {description && (
+                  <p className="text-sm font-semibold text-foreground">{label}</p>
+                  {distinct && (
                     <p className="mt-0.5 whitespace-normal break-words text-xs text-muted-foreground">
                       {description}
                     </p>
                   )}
-                  <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
+                  <p className="mt-0.5 font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
                     {entry.actor ? fullName(entry.actor) : 'Sistema'} ·{' '}
                     {formatDateTime(entry.createdAt)}
                   </p>

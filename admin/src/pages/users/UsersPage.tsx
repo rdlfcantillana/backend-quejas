@@ -33,8 +33,11 @@ import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { FilterBar, SearchField } from '@/components/shared/FilterBar';
-import { LoadingState } from '@/components/shared/LoadingState';
 import { Pagination } from '@/components/shared/Pagination';
+import {
+  CardListSkeleton,
+  TableSkeleton,
+} from '@/components/shared/TableSkeleton';
 import {
   RowActionsMenu,
   type RowAction,
@@ -393,7 +396,10 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
   };
 
   const listContent = listQuery.isLoading ? (
-    <LoadingState />
+    <>
+      <TableSkeleton className="hidden lg:block" rows={6} columns={6} />
+      <CardListSkeleton items={4} />
+    </>
   ) : listQuery.isError ? (
     <ErrorState
       title="No se pudieron cargar los usuarios"
@@ -409,7 +415,7 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
     <>
       <div className="hidden lg:block">
         <Table>
-          <TableHeader>
+          <TableHeader sticky>
             <TableRow>
               <TableHead>Nombre</TableHead>
               <TableHead>CI</TableHead>
@@ -484,7 +490,7 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
-                <p className="text-xs text-muted-foreground">
+                <p className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
                   Creado: {formatDate(row.createdAt)} · Último acceso:{' '}
                   {row.lastLoginAt ? formatDateTime(row.lastLoginAt) : '—'}
                 </p>
@@ -559,7 +565,7 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
               }}
               className="sm:w-44"
             >
-              <option value="">Todos</option>
+              <option value="">Todos los roles</option>
               {ROLE_FILTER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -574,9 +580,9 @@ function UsersPageContent({ initialSearch }: { initialSearch: string }) {
                 setStatusFilter(event.target.value as UserStatusFilter);
                 resetPage();
               }}
-              className="sm:w-44"
+              className="sm:w-48"
             >
-              <option value="">Todos</option>
+              <option value="">Todos los estados</option>
               <option value="active">Activos</option>
               <option value="inactive">Inactivos</option>
               <option value="deleted">Eliminados</option>

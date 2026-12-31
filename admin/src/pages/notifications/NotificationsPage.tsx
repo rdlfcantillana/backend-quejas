@@ -16,8 +16,8 @@ import {
 } from '@/api/notifications';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { LoadingState } from '@/components/shared/LoadingState';
 import { Pagination } from '@/components/shared/Pagination';
+import { ListSkeleton } from '@/components/shared/TableSkeleton';
 import { UpdatedAgo } from '@/components/shared/UpdatedAgo';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -119,7 +119,9 @@ export function NotificationsPage() {
       />
 
       {listQuery.isLoading ? (
-        <LoadingState />
+        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+          <ListSkeleton rows={4} />
+        </div>
       ) : listQuery.isError ? (
         <ErrorState
           title="No se pudieron cargar las notificaciones"
@@ -161,7 +163,9 @@ export function NotificationsPage() {
                       aria-hidden="true"
                       className={cn(
                         'mt-1.5 size-2.5 shrink-0 rounded-full',
-                        item.read ? 'bg-muted' : 'bg-primary',
+                        item.read
+                          ? 'border border-outline-variant bg-card'
+                          : 'bg-primary ring-2 ring-ring-halo',
                       )}
                     />
                     <span className="min-w-0 flex-1">
@@ -173,7 +177,7 @@ export function NotificationsPage() {
                       >
                         {item.message}
                       </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
+                      <span className="mt-1 block font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
                         {formatDateTime(item.createdAt)}
                         {!item.read && (
                           <span className="sr-only"> · No leída</span>

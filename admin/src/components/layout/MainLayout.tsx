@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { LoadingState } from '@/components/shared/LoadingState';
+import { PageSkeleton } from '@/components/shared/PageSkeleton';
 import { useAuthStore } from '@/stores/auth.store';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
@@ -53,7 +53,7 @@ export function MainLayout() {
           className="flex-1 overflow-y-auto px-4 pb-8 pt-5 focus-visible:outline-none sm:px-6 lg:px-8"
         >
           <div key={location.pathname} className="page-enter mx-auto w-full max-w-[1500px]">
-            <Suspense fallback={<LoadingState />}>
+            <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>
           </div>

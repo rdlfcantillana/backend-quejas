@@ -99,7 +99,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       <aside
         aria-label="Menú principal"
         className={cn(
-          'flex flex-col border-r border-border bg-card pt-safe ps-safe text-card-foreground',
+          'flex flex-col border-r border-border bg-card shadow-overlay pt-safe ps-safe text-card-foreground lg:shadow-none',
           'transition-[width,transform] duration-300 ease-out motion-reduce:transition-none',
           'lg:relative lg:z-auto lg:translate-x-0 lg:pointer-events-auto lg:visible',
           collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64',

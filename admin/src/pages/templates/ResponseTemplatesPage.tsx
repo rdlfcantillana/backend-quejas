@@ -10,7 +10,10 @@ import { TemplateFormModal } from '@/components/templates/TemplateFormModal';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { LoadingState } from '@/components/shared/LoadingState';
+import {
+  CardListSkeleton,
+  TableSkeleton,
+} from '@/components/shared/TableSkeleton';
 import { UpdatedAgo } from '@/components/shared/UpdatedAgo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -25,7 +28,6 @@ import {
   TableRow,
 } from '@/components/ui/Table';
 import { getErrorMessage } from '@/lib/apiError';
-import { truncate } from '@/lib/format';
 import type { ResponseTemplate } from '@/types';
 
 export function ResponseTemplatesPage() {
@@ -63,7 +65,10 @@ export function ResponseTemplatesPage() {
   };
 
   const content = templatesQuery.isLoading ? (
-    <LoadingState />
+    <>
+      <TableSkeleton className="hidden md:block" rows={4} columns={4} />
+      <CardListSkeleton items={3} className="md:hidden" />
+    </>
   ) : templatesQuery.isError ? (
     <ErrorState
       title="No se pudieron cargar las plantillas"
@@ -85,7 +90,7 @@ export function ResponseTemplatesPage() {
     <>
       <div className="hidden md:block">
         <Table>
-          <TableHeader>
+          <TableHeader sticky>
             <TableRow>
               <TableHead>Título</TableHead>
               <TableHead>Extracto</TableHead>
@@ -99,8 +104,10 @@ export function ResponseTemplatesPage() {
                 <TableCell className="max-w-[16rem] truncate font-medium" title={template.title}>
                   {template.title}
                 </TableCell>
-                <TableCell className="max-w-[28rem] whitespace-normal">
-                  {truncate(template.body, 90)}
+                <TableCell className="max-w-[30rem] whitespace-normal py-2.5">
+                  <span className="line-clamp-2 text-sm leading-snug text-muted-foreground">
+                    {template.body}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <Badge tone={template.active ? 'success' : 'neutral'}>
@@ -147,8 +154,8 @@ export function ResponseTemplatesPage() {
                 {template.active ? 'Activa' : 'Inactiva'}
               </Badge>
             </div>
-            <p className="mt-2 break-words text-sm text-muted-foreground">
-              {truncate(template.body, 140)}
+            <p className="mt-2 line-clamp-3 break-words text-sm text-muted-foreground">
+              {template.body}
             </p>
             <div className="mt-3 flex items-center justify-end gap-2 border-t border-border pt-2">
               <Button

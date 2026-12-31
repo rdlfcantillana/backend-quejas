@@ -35,13 +35,12 @@ import { BulkAssignModal } from '@/components/complaints/BulkAssignModal';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import {
-  FilterBar,
-  FilterCount,
-  SearchField,
-} from '@/components/shared/FilterBar';
-import { LoadingState } from '@/components/shared/LoadingState';
+import { FilterBar, SearchField } from '@/components/shared/FilterBar';
 import { Pagination } from '@/components/shared/Pagination';
+import {
+  CardListSkeleton,
+  TableSkeleton,
+} from '@/components/shared/TableSkeleton';
 import {
   RowActionsMenu,
   type RowAction,
@@ -553,8 +552,8 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
         role="region"
         aria-label="Acciones masivas"
       >
-        <p className="text-sm font-semibold" aria-live="polite">
-          {selectedIds.size} seleccionada(s)
+        <p className="text-sm font-semibold tabular-nums" aria-live="polite">
+          {selectedIds.size} {selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas'}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -594,7 +593,10 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
     ) : null;
 
   const listContent = listQuery.isLoading ? (
-    <LoadingState />
+    <>
+      <TableSkeleton className="hidden lg:block" rows={6} columns={6} />
+      <CardListSkeleton items={4} />
+    </>
   ) : listQuery.isError ? (
     <ErrorState
       title="No se pudieron cargar las quejas"
@@ -610,7 +612,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
     <>
       <div className="hidden lg:block">
         <Table>
-          <TableHeader>
+          <TableHeader sticky>
             <TableRow>
               {canBulk && (
                 <TableHead className="w-12 pr-0">
@@ -620,7 +622,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                     checked={allPageSelected}
                     onChange={toggleSelectPage}
                     aria-label="Seleccionar todas las quejas de la página"
-                    className="size-5 cursor-pointer accent-primary align-middle"
+                    className="size-6 cursor-pointer accent-primary align-middle"
                   />
                 </TableHead>
               )}
@@ -678,15 +680,20 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                         checked={selected}
                         onChange={() => toggleSelectOne(complaint.id)}
                         aria-label={`Seleccionar queja de ${fullName(complaint.createdBy)}: ${truncate(complaint.description, 40)}`}
-                        className="size-5 cursor-pointer accent-primary align-middle"
+                        className="size-6 cursor-pointer accent-primary align-middle"
                       />
                     </TableCell>
                   )}
                   <TableCell
-                    className="max-w-[16rem] truncate font-medium 2xl:max-w-[20rem]"
+                    className="max-w-[18rem] truncate font-medium 2xl:max-w-[22rem]"
                     title={complaint.description}
                   >
-                    {truncate(complaint.description, 60)}
+                    <Link
+                      to={`/complaints/${complaint.id}`}
+                      className="rounded-sm py-1.5 text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                    >
+                      {complaint.description}
+                    </Link>
                   </TableCell>
                   <TableCell className="hidden 2xl:table-cell">{complaint.type.name}</TableCell>
                   <TableCell>
@@ -764,17 +771,24 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground">
-                    {complaint.type.name}
+                    <Link
+                      to={`/complaints/${complaint.id}`}
+                      className="inline-flex min-h-7 items-center rounded-sm underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      {complaint.type.name}
+                    </Link>
                   </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
                     <Link
                       to={`/complaints?createdById=${complaint.createdBy.id}`}
                       className="inline-flex min-h-7 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {fullName(complaint.createdBy)}
                     </Link>
-                    {' · '}
-                    {formatDate(complaint.createdAt)}
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-xs tabular-nums">
+                      {formatDate(complaint.createdAt)}
+                    </span>
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
@@ -858,7 +872,7 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
         }
         filters={
           <>
-            {statusFilter}
+            {!isAll && statusFilter}
             <Select
               aria-label="Prioridad"
               value={priority}
@@ -876,24 +890,29 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
               ))}
             </Select>
             {isAll && (
-              <>
-                <Select
-                  aria-label="Tipo de queja"
-                  value={typeId}
-                  onChange={(event) => {
-                    setTypeId(event.target.value);
-                    resetPage();
-                  }}
-                  className="sm:w-48"
-                >
-                  <option value="">Todos los tipos</option>
-                  {(typesQuery.data ?? []).map((type) => (
-                    <option key={type.id} value={type.id}>
-                      {type.name}
-                    </option>
-                  ))}
-                </Select>
-
+              <Select
+                aria-label="Tipo de queja"
+                value={typeId}
+                onChange={(event) => {
+                  setTypeId(event.target.value);
+                  resetPage();
+                }}
+                className="sm:w-48"
+              >
+                <option value="">Todos los tipos</option>
+                {(typesQuery.data ?? []).map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </>
+        }
+        secondary={
+          <>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              {isAll && (
                 <Select
                   aria-label="Asignado a"
                   value={assignedToId}
@@ -903,77 +922,78 @@ export function ComplaintsPage({ mode }: ComplaintsPageProps) {
                     if (next) setUnassigned(false);
                     resetPage();
                   }}
-                  className="sm:w-52"
+                  className="sm:w-48"
                 >
-                  <option value="">Todos los asignados</option>
+                  <option value="">Todos los agentes</option>
                   {(workloadQuery.data ?? []).map((agent) => (
                     <option key={agent.id} value={agent.id}>
                       {fullName(agent)}
                     </option>
                   ))}
                 </Select>
-
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="complaints-from"
-                    className="shrink-0 text-xs font-medium text-muted-foreground"
-                  >
-                    Desde
-                  </label>
-                  <Input
-                    id="complaints-from"
-                    type="date"
-                    value={fromDate}
-                    max={toDate || undefined}
-                    onChange={(event) => {
-                      setFromDate(event.target.value);
-                      resetPage();
-                    }}
-                    className="sm:w-40"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="complaints-to"
-                    className="shrink-0 text-xs font-medium text-muted-foreground"
-                  >
-                    Hasta
-                  </label>
-                  <Input
-                    id="complaints-to"
-                    type="date"
-                    value={toDate}
-                    min={fromDate || undefined}
-                    onChange={(event) => {
-                      setToDate(event.target.value);
-                      resetPage();
-                    }}
-                    className="sm:w-40"
-                  />
-                </div>
-              </>
-            )}
-          </>
-        }
-        trailing={
-          meta || isAll ? (
-            <>
-              {meta && <FilterCount>{meta.total} quejas</FilterCount>}
-              <UpdatedAgo timestamp={listQuery.dataUpdatedAt} />
-              {isAll && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleExport()}
-                  isLoading={exporting}
-                  leftIcon={<Download size={15} aria-hidden="true" />}
-                >
-                  Exportar CSV
-                </Button>
               )}
-            </>
-          ) : undefined
+
+              {isAll && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="complaints-from"
+                      className="shrink-0 text-xs font-medium text-muted-foreground"
+                    >
+                      Desde
+                    </label>
+                    <Input
+                      id="complaints-from"
+                      type="date"
+                      value={fromDate}
+                      max={toDate || undefined}
+                      onChange={(event) => {
+                        setFromDate(event.target.value);
+                        resetPage();
+                      }}
+                      className="sm:w-32"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="complaints-to"
+                      className="shrink-0 text-xs font-medium text-muted-foreground"
+                    >
+                      Hasta
+                    </label>
+                    <Input
+                      id="complaints-to"
+                      type="date"
+                      value={toDate}
+                      min={fromDate || undefined}
+                      onChange={(event) => {
+                        setToDate(event.target.value);
+                        resetPage();
+                      }}
+                      className="sm:w-32"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+            {meta || isAll ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
+                <UpdatedAgo timestamp={listQuery.dataUpdatedAt} />
+                {isAll && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleExport()}
+                    isLoading={exporting}
+                    leftIcon={<Download size={15} aria-hidden="true" />}
+                  >
+                    Exportar CSV
+                  </Button>
+                )}
+              </div>
+            ) : null}
+          </>
         }
       />
 

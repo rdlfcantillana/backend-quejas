@@ -11,7 +11,10 @@ import { ComplaintTypeFormModal } from '@/components/complaints/ComplaintTypeFor
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { LoadingState } from '@/components/shared/LoadingState';
+import {
+  CardListSkeleton,
+  TableSkeleton,
+} from '@/components/shared/TableSkeleton';
 import {
   RowActionsMenu,
   type RowAction,
@@ -131,7 +134,10 @@ export function ComplaintTypesPage() {
   const types = typesQuery.data ?? [];
 
   const content = typesQuery.isLoading ? (
-    <LoadingState />
+    <>
+      <TableSkeleton className="hidden md:block" rows={5} columns={3} />
+      <CardListSkeleton items={4} className="md:hidden" />
+    </>
   ) : typesQuery.isError ? (
     <ErrorState
       title="No se pudieron cargar los tipos de queja"
@@ -147,7 +153,7 @@ export function ComplaintTypesPage() {
     <>
       <div className="hidden md:block">
         <Table>
-          <TableHeader>
+          <TableHeader sticky>
             <TableRow>
               <TableHead>Nombre</TableHead>
               <TableHead>Estado</TableHead>

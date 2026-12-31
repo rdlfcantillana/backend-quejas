@@ -106,13 +106,23 @@ Escala fluida: `--text-fluid-xs` a `--text-fluid-2xl` con `clamp()` en rem. Núm
 
 ## Densidad y componentes
 
-- Tablas: filas de 40 px (`h-10`), cabecera de 36 px (`h-9`) sin versalitas, celdas `text-sm` (14 px), `tabular-nums`, hover `bg-surface-container-low/70`. Columnas secundarias se ocultan por breakpoint (lg/xl/2xl) y la vista móvil usa tarjetas.
-- `StatCard`: icono lineal de 15 px + etiqueta, cifra 28 px en Public Sans bold; sin caja de icono ni truncado de etiquetas.
+- Tablas: filas de 40 px (`h-10`), cabecera de 36 px (`h-9`) sin versalitas, celdas `text-sm` (14 px), `tabular-nums`, hover `bg-surface-container-low/70`. En escritorio la cabecera queda fija al hacer scroll (`TableHeader sticky`, compensando el padding superior de 20 px del shell). Columnas secundarias se ocultan por breakpoint (lg/xl/2xl) y la vista móvil usa tarjetas.
+- `StatCard`: dos variantes. `card` (icono lineal 15 px + etiqueta, cifra 28 px en Public Sans bold) y `cell`: celda plana sin tarjeta ni sombra para tiras de métricas dentro de un solo panel con hairlines `bg-border`; cifra 26 px. En el tablero, la cifra principal de Total va a 44 px y la composición por estado se muestra como barra segmentada de 6 px.
+- Tablero: un único panel de situación (Total + desglose por estado + barra de composición), lista «Últimas quejas» con la descripción como título y la banda de analítica (tira de 6 métricas + gráfica de 14 días + distribuciones + listas) debajo. `EmptyState` tiene variante `panel` (estado vacío de página) e `inline` (huecos dentro de tarjetas y gráficas).
+- `FilterBar`: fila principal (búsqueda + filtros de una línea) y fila `secondary` opcional para rangos de fecha, metadatos y acciones; los controles de fecha van con etiqueta visible y ancho compacto en escritorio.
 - `PageHeader`: título 24 px + descripción 14 px; sin etiqueta superior salvo `eyebrow` explícito.
-- Botones: 32/38/44 px de alto según tamaño, `rounded-md`, presión con `translate-y-px`.
-- Sidebar: marca en bloque petróleo, secciones con etiqueta 11 px sin versalitas, activo `bg-primary-soft` sin punto decorativo.
+- Botones: 32/38/44 px de alto según tamaño, `rounded-md`, presión con `translate-y-px`. Las acciones destructivas de cabecera (Anular queja) usan estilo outline rojo, no relleno, para no competir con la acción primaria del flujo.
+- Sidebar: marca en bloque petróleo, secciones con etiqueta 11 px sin versalitas, activo `bg-primary-soft` sin punto decorativo; el cajón móvil lleva `shadow-overlay`.
 - Header: barra sólida de 56 px, buscador con atajo `⌘K`, sin `backdrop-blur`.
-- Fechas y folios: `font-mono` 11–13 px en contextos de tabla y metadatos.
+- Fechas y folios: `font-mono` 11–13 px con `tabular-nums` en tablas, metadatos, actividades y notas de tiempo; nunca se parten en dos líneas (`whitespace-nowrap`) en el bloque de metadatos del detalle.
+- Hilos del detalle: respuestas del equipo en `bg-primary-soft/35` con avatar petróleo; mensajes de la ciudadanía en `bg-surface-container-low` con avatar neutro; historial como línea de tiempo con puntos de 8 px y sin repetir la descripción cuando coincide con el título.
+
+## Estados, carga y superficies del navegador
+
+- Esqueletos con la forma del contenido real: `TableSkeleton` + `CardListSkeleton` en listas, `ListSkeleton` en notificaciones y últimas quejas, `PageSkeleton` en rutas diferidas, esqueletos propios en detalle, analítica y ajustes. `LoadingState` queda para modales y el mapa.
+- Toasts de Sonner con tokens (`success`, `error`, `warning`, `info`) y botón de cierre heredando el color del texto.
+- Mapa: en tema oscuro el mosaico de OpenStreetMap se invierte y desatura con un filtro sobre `.leaflet-tile-pane`; los controles de zoom usan `card`, `border` y `muted`.
+- Paleta de comandos y modales comparten la animación de 160–180 ms solo con `opacity`/`transform`; `prefers-reduced-motion` las anula.
 
 ## Foco y accesibilidad
 

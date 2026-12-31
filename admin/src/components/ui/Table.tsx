@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+    <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-lg border border-border bg-card shadow-card lg:overflow-visible">
       <table className={cn('w-full min-w-[560px] border-collapse', className)} {...props} />
     </div>
   );
@@ -22,7 +22,9 @@ export function TableHeader({ className, sticky, ...props }: TableHeaderProps) {
     <thead
       className={cn(
         'border-b border-border bg-surface-container-low text-muted-foreground',
-        sticky && 'sticky top-0 z-10 bg-surface-container-low',
+        // El shell tiene 20 px de padding superior: el encabezado se pega al borde
+        // del área de desplazamiento (top-0) compensando ese relleno.
+        sticky && 'sticky -top-5 z-10 bg-surface-container-low',
         className,
       )}
       {...props}

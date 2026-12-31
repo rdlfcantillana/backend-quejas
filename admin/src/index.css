@@ -608,24 +608,58 @@
   }
 }
 
-/* Toast informativo: tokens del sistema y contraste AA en claro y oscuro.
-   Se sube la especificidad para ganar a los colores ricos de sonner. */
+/* Toasts: tokens del sistema en los dos temas. Sonner con richColors pinta
+   verdes y rojos ajenos a la paleta cívica; se sobrescriben con la misma
+   especificidad que usa su hoja inyectada. */
+html [data-sonner-toast] {
+  font-family: var(--font-ui);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--elevation-2);
+}
+
+html [data-sonner-toast] [data-title] {
+  font-weight: 600;
+}
+
+html [data-rich-colors='true'][data-sonner-toast][data-type='success'] {
+  background: var(--success-soft);
+  border-color: color-mix(in oklab, var(--success) 35%, transparent);
+  color: var(--success-foreground);
+}
+
+html [data-rich-colors='true'][data-sonner-toast][data-type='error'] {
+  background: var(--destructive-soft);
+  border-color: color-mix(in oklab, var(--destructive) 35%, transparent);
+  color: var(--destructive-strong);
+}
+
+html [data-rich-colors='true'][data-sonner-toast][data-type='warning'] {
+  background: var(--warning-soft);
+  border-color: color-mix(in oklab, var(--warning) 35%, transparent);
+  color: var(--warning-foreground);
+}
+
 html [data-rich-colors='true'][data-sonner-toast][data-type='info'] {
   background: var(--info-soft);
   border-color: color-mix(in oklab, var(--info) 35%, transparent);
   color: var(--info-foreground);
 }
 
-html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-button] {
-  background: var(--info-soft);
-  border-color: color-mix(in oklab, var(--info) 35%, transparent);
-  color: var(--info-foreground);
+html [data-sonner-toast][data-styled='true'][data-rich-colors='true'] [data-close-button] {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border-color: color-mix(in oklab, currentColor 42%, transparent);
+  color: inherit;
 }
 
-html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-button]:hover {
-  background: color-mix(in oklab, var(--info) 12%, var(--info-soft));
+html [data-sonner-toast][data-styled='true'][data-rich-colors='true'] [data-close-button]:hover {
+  background: color-mix(in oklab, currentColor 16%, transparent);
+  border-color: color-mix(in oklab, currentColor 60%, transparent);
 }
-
 
 /* Leaflet: superficies y tipografía alineadas a los tokens del tema. */
 /* La hoja de estilos de Leaflet declara "Helvetica Neue", Arial, Helvetica;
@@ -633,6 +667,32 @@ html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-
 .leaflet-container {
   background: var(--surface-container);
   font-family: var(--font-ui) !important;
+}
+/* Tema oscuro: el mosaico de OpenStreetMap se oscurece y desatura para no
+   deslumbrar dentro del panel nocturno; los marcadores quedan intactos. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.55);
+}
+.leaflet-container .leaflet-bar a {
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--border);
+}
+.leaflet-container .leaflet-bar a:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.leaflet-container .leaflet-bar {
+  border-color: var(--border);
+  box-shadow: var(--shadow-card);
+}
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.leaflet-container .leaflet-bar a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {

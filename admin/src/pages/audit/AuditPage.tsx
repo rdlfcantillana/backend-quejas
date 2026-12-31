@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import { listAudit } from '@/api/audit';
 import { listUsers } from '@/api/users';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -11,8 +11,11 @@ import {
   FilterCount,
   SearchField,
 } from '@/components/shared/FilterBar';
-import { LoadingState } from '@/components/shared/LoadingState';
 import { Pagination } from '@/components/shared/Pagination';
+import {
+  CardListSkeleton,
+  TableSkeleton,
+} from '@/components/shared/TableSkeleton';
 import { UpdatedAgo } from '@/components/shared/UpdatedAgo';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -77,11 +80,16 @@ function AuditDetailsDisclosure({
 }) {
   if (auditDetailsSummary(details) === '—') return null;
   return (
-    <details className="mt-1">
-      <summary className="inline-flex min-h-6 cursor-pointer items-center rounded text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <details className="group mt-1">
+      <summary className="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          size={12}
+          aria-hidden="true"
+          className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
         Ver datos
       </summary>
-      <pre className="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded bg-muted px-1.5 py-1 text-xs text-muted-foreground">
+      <pre className="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-border bg-surface-container-low px-2 py-1.5 text-xs text-muted-foreground">
         {auditDetailsJson(details)}
       </pre>
     </details>
@@ -169,7 +177,7 @@ export function AuditPage() {
                 setEntityType(event.target.value);
                 resetPage();
               }}
-              className="sm:w-56"
+              className="sm:w-48"
             >
               <option value="">Todas las entidades</option>
               {AUDIT_ENTITY_OPTIONS.map((option) => (
@@ -179,92 +187,97 @@ export function AuditPage() {
               ))}
             </Select>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                type="search"
-                value={actorSearch}
-                onChange={(event) => setActorSearch(event.target.value)}
-                aria-label="Buscar actor"
-                placeholder="Buscar actor…"
-                className="sm:w-40"
-              />
-              <Select
-                aria-label="Actor"
-                value={actorId}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setActorId(next);
-                  const found = actorUsers.find((item) => item.id === next);
-                  setActorLabel(found ? fullName(found) : '');
-                  resetPage();
-                }}
-                className="sm:w-52"
-              >
-                <option value="">Todos los actores</option>
-                {actorId && !actorInResults && (
-                  <option value={actorId}>
-                    {actorLabel || 'Actor seleccionado'}
-                  </option>
-                )}
-                {actorUsers.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {fullName(item)} ({item.email})
-                  </option>
-                ))}
-              </Select>
-            </div>
+            <Input
+              type="search"
+              value={actorSearch}
+              onChange={(event) => setActorSearch(event.target.value)}
+              aria-label="Buscar actor"
+              placeholder="Buscar actor…"
+              className="sm:w-40"
+            />
 
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="audit-from"
-                className="shrink-0 text-xs font-medium text-muted-foreground"
-              >
-                Desde
-              </label>
-              <Input
-                id="audit-from"
-                type="date"
-                value={fromDate}
-                max={toDate || undefined}
-                onChange={(event) => {
-                  setFromDate(event.target.value);
-                  resetPage();
-                }}
-                className="sm:w-40"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="audit-to"
-                className="shrink-0 text-xs font-medium text-muted-foreground"
-              >
-                Hasta
-              </label>
-              <Input
-                id="audit-to"
-                type="date"
-                value={toDate}
-                min={fromDate || undefined}
-                onChange={(event) => {
-                  setToDate(event.target.value);
-                  resetPage();
-                }}
-                className="sm:w-40"
-              />
-            </div>
+            <Select
+              aria-label="Actor"
+              value={actorId}
+              onChange={(event) => {
+                const next = event.target.value;
+                setActorId(next);
+                const found = actorUsers.find((item) => item.id === next);
+                setActorLabel(found ? fullName(found) : '');
+                resetPage();
+              }}
+              className="sm:w-48"
+            >
+              <option value="">Todos los actores</option>
+              {actorId && !actorInResults && (
+                <option value={actorId}>
+                  {actorLabel || 'Actor seleccionado'}
+                </option>
+              )}
+              {actorUsers.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {fullName(item)} ({item.email})
+                </option>
+              ))}
+            </Select>
           </>
         }
-        trailing={
+        secondary={
           <>
-            {meta && <FilterCount>{meta.total} registros</FilterCount>}
-            <UpdatedAgo timestamp={auditQuery.dataUpdatedAt} />
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="audit-from"
+                  className="shrink-0 text-xs font-medium text-muted-foreground"
+                >
+                  Desde
+                </label>
+                <Input
+                  id="audit-from"
+                  type="date"
+                  value={fromDate}
+                  max={toDate || undefined}
+                  onChange={(event) => {
+                    setFromDate(event.target.value);
+                    resetPage();
+                  }}
+                  className="sm:w-36"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="audit-to"
+                  className="shrink-0 text-xs font-medium text-muted-foreground"
+                >
+                  Hasta
+                </label>
+                <Input
+                  id="audit-to"
+                  type="date"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  onChange={(event) => {
+                    setToDate(event.target.value);
+                    resetPage();
+                  }}
+                  className="sm:w-36"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
+              {meta && <FilterCount>{meta.total} registros</FilterCount>}
+              <UpdatedAgo timestamp={auditQuery.dataUpdatedAt} />
+            </div>
           </>
         }
       />
 
       {auditQuery.isLoading ? (
-        <LoadingState />
+        <>
+          <TableSkeleton className="hidden md:block" rows={7} columns={5} />
+          <CardListSkeleton items={4} className="md:hidden" />
+        </>
       ) : auditQuery.isError ? (
         <ErrorState
           title="No se pudo cargar la auditoría"
@@ -281,7 +294,7 @@ export function AuditPage() {
         <>
           <div className="hidden md:block">
             <Table>
-              <TableHeader>
+              <TableHeader sticky>
                 <TableRow>
                   <TableHead>Fecha y hora</TableHead>
                   <TableHead>Actor</TableHead>
@@ -298,7 +311,11 @@ export function AuditPage() {
                   );
                   return (
                     <TableRow key={entry.id}>
-                      <TableCell>{formatDateTime(entry.createdAt)}</TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                          {formatDateTime(entry.createdAt)}
+                        </span>
+                      </TableCell>
                       <TableCell>
                         {entry.actor ? fullName(entry.actor) : 'Sistema'}
                       </TableCell>
@@ -348,7 +365,7 @@ export function AuditPage() {
                     <p className="text-sm font-semibold text-foreground">
                       {historyActionLabel(entry.action)}
                     </p>
-                    <span className="text-xs tabular-nums text-muted-foreground">
+                    <span className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
                       {formatDateTime(entry.createdAt)}
                     </span>
                   </div>
