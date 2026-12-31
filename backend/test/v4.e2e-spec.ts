@@ -329,11 +329,38 @@ describe('v4 endpoints (e2e)', () => {
       ),
     ).toBe(true);
 
-    await request(server())
+    const supportPriority = await request(server())
       .patch(`/api/v1/complaints/${id}`)
       .set('Authorization', `Bearer ${supportToken}`)
       .send({ priority: 'BAJA' })
+      .expect(200);
+    expect(supportPriority.body.data).toMatchObject({
+      id,
+      description: `${PREFIX}editada.${SUFFIX}`,
+      priority: 'BAJA',
+    });
+
+    const supportDescription = await request(server())
+      .patch(`/api/v1/complaints/${id}`)
+      .set('Authorization', `Bearer ${supportToken}`)
+      .send({ description: `${PREFIX}no permitida.${SUFFIX}` })
       .expect(403);
+    expect(supportDescription.body).toMatchObject({
+      success: false,
+      message:
+        'Solo un administrador puede editar la descripción o el tipo de la queja',
+      error: { code: 'FORBIDDEN' },
+    });
+
+    const supportType = await request(server())
+      .patch(`/api/v1/complaints/${id}`)
+      .set('Authorization', `Bearer ${supportToken}`)
+      .send({ typeId: inactiveTypeId })
+      .expect(403);
+    expect(supportType.body).toMatchObject({
+      success: false,
+      error: { code: 'FORBIDDEN' },
+    });
 
     const empty = await request(server())
       .patch(`/api/v1/complaints/${id}`)
@@ -798,7 +825,7 @@ describe('v4 endpoints (e2e)', () => {
       expect(item.action).toBe('complaint.edit');
       expect(item.entityType).toBe('Complaint');
       expect(item.actor).toMatchObject({
-        id: adminId,
+        id: expect.any(String),
         name: expect.any(String),
         lastname: expect.any(String),
       });
@@ -876,6 +903,14 @@ describe('v4 endpoints (e2e)', () => {
       supportEmail: '',
     });
 
+    const anonymous = await request(server())
+      .get('/api/v1/settings')
+      .expect(200);
+    expect(anonymous.body.data).toEqual({
+      orgName: 'Línea de Quejas',
+      supportEmail: '',
+    });
+
     const updated = await request(server())
       .patch('/api/v1/settings')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -894,6 +929,14 @@ describe('v4 endpoints (e2e)', () => {
       .set('Authorization', `Bearer ${seToken}`)
       .expect(200);
     expect(readBySe.body.data).toEqual({
+      orgName: 'Municipalidad E2E',
+      supportEmail: 'ayuda@e2e.gob',
+    });
+
+    const publicAfterUpdate = await request(server())
+      .get('/api/v1/settings')
+      .expect(200);
+    expect(publicAfterUpdate.body.data).toEqual({
       orgName: 'Municipalidad E2E',
       supportEmail: 'ayuda@e2e.gob',
     });

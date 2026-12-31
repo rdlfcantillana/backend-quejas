@@ -59,6 +59,8 @@ const REOPEN_NOT_FINALIZED_MESSAGE =
 const RATING_NOT_RESOLVED_MESSAGE = 'Solo puedes calificar una queja resuelta';
 const ALREADY_RATED_MESSAGE = 'Ya calificaste esta queja';
 const EDIT_EMPTY_MESSAGE = 'Debes indicar al menos un campo para editar';
+const EDIT_ADMIN_ONLY_MESSAGE =
+  'Solo un administrador puede editar la descripción o el tipo de la queja';
 const DUPLICATE_SELF_MESSAGE =
   'No puedes marcar una queja como duplicada de sí misma';
 const ALREADY_DUPLICATE_MESSAGE = 'La queja ya fue marcada como duplicada';
@@ -1262,6 +1264,15 @@ export class ComplaintsService {
     ) {
       throw new AppException(EDIT_EMPTY_MESSAGE, HttpStatus.BAD_REQUEST, {
         code: ErrorCode.VALIDATION_ERROR,
+      });
+    }
+
+    if (
+      actor.role !== 'ADMIN' &&
+      (dto.description !== undefined || dto.typeId !== undefined)
+    ) {
+      throw new AppException(EDIT_ADMIN_ONLY_MESSAGE, HttpStatus.FORBIDDEN, {
+        code: ErrorCode.FORBIDDEN,
       });
     }
 

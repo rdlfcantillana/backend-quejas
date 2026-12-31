@@ -322,6 +322,49 @@ describe('ComplaintsService v4', () => {
       });
     });
 
+    it('SUPPORT puede cambiar solo la prioridad', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-31T12:00:00.000Z'));
+      prisma.complaint.findFirst
+        .mockResolvedValueOnce(loadRow({ priority: 'MEDIA' }))
+        .mockResolvedValueOnce(
+          detailRow({
+            priority: 'ALTA',
+            dueAt: new Date('2027-01-01T12:00:00.000Z'),
+          }),
+        );
+
+      const support = actor({ id: 'sup1', role: 'SUPPORT' });
+      const result = await service.edit('c1', { priority: 'ALTA' }, support);
+
+      expect(prisma.complaint.update).toHaveBeenCalledWith({
+        where: { id: 'c1' },
+        data: {
+          priority: 'ALTA',
+          dueAt: new Date('2027-01-01T12:00:00.000Z'),
+        },
+      });
+      expect(result.priority).toBe('ALTA');
+    });
+
+    it('SUPPORT no puede editar descripción ni tipo (403)', async () => {
+      const support = actor({ id: 'sup1', role: 'SUPPORT' });
+
+      await expectAppError(
+        service.edit('c1', { description: 'Nueva descripcion' }, support),
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        'Solo un administrador puede editar la descripción o el tipo de la queja',
+      );
+      await expectAppError(
+        service.edit('c1', { typeId: 't2' }, support),
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        'Solo un administrador puede editar la descripción o el tipo de la queja',
+      );
+      expect(prisma.complaint.update).not.toHaveBeenCalled();
+    });
+
     it('rechaza body vacío con 400', async () => {
       await expectAppError(
         service.edit('c1', {}, actor()),

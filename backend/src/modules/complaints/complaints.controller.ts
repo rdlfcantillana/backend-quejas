@@ -150,7 +150,7 @@ export class ComplaintsController {
   }
 
   @Patch(':id')
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'SUPPORT')
   edit(
     @Param('id') id: string,
     @Body() dto: UpdateComplaintDto,
