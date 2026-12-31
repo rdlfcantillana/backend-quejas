@@ -61,6 +61,10 @@ const ALREADY_RATED_MESSAGE = 'Ya calificaste esta queja';
 const EDIT_EMPTY_MESSAGE = 'Debes indicar al menos un campo para editar';
 const EDIT_ADMIN_ONLY_MESSAGE =
   'Solo un administrador puede editar la descripción o el tipo de la queja';
+const CHANGE_STATUS_SE_ONLY_MESSAGE =
+  'Solo el agente asignado puede actualizar el estado de la queja';
+const ADD_RESPONSE_SE_ONLY_MESSAGE =
+  'Solo el agente asignado puede responder la queja';
 const DUPLICATE_SELF_MESSAGE =
   'No puedes marcar una queja como duplicada de sí misma';
 const ALREADY_DUPLICATE_MESSAGE = 'La queja ya fue marcada como duplicada';
@@ -1619,6 +1623,13 @@ export class ComplaintsService {
     dto: UpdateComplaintStatusDto,
     actor: AuthenticatedUser,
   ): Promise<ComplaintDetail> {
+    if (actor.role !== 'SE') {
+      throw new AppException(
+        CHANGE_STATUS_SE_ONLY_MESSAGE,
+        HttpStatus.FORBIDDEN,
+        { code: ErrorCode.FORBIDDEN },
+      );
+    }
     const complaint = await this.loadComplaintForActor(id, actor);
     if (dto.status === complaint.status) {
       throw new AppException(SAME_STATUS_MESSAGE, HttpStatus.CONFLICT, {
@@ -1666,6 +1677,13 @@ export class ComplaintsService {
     dto: CreateResponseDto,
     actor: AuthenticatedUser,
   ): Promise<ComplaintDetail> {
+    if (actor.role !== 'SE') {
+      throw new AppException(
+        ADD_RESPONSE_SE_ONLY_MESSAGE,
+        HttpStatus.FORBIDDEN,
+        { code: ErrorCode.FORBIDDEN },
+      );
+    }
     const complaint = await this.loadComplaintForActor(id, actor);
     const response = await this.responsesService.create(id, dto, actor);
 

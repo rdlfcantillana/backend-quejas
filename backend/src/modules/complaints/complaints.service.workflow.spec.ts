@@ -217,6 +217,29 @@ describe('ComplaintsService workflow', () => {
       }
     });
 
+    it('ADMIN y SUPPORT llamando changeStatus directo en el servicio reciben 403', async () => {
+      const roles: Array<'ADMIN' | 'SUPPORT'> = ['ADMIN', 'SUPPORT'];
+
+      for (const role of roles) {
+        jest.clearAllMocks();
+        prisma.complaint.update.mockResolvedValue({});
+        notifications.create.mockResolvedValue(undefined);
+        audit.log.mockResolvedValue(undefined);
+        const actor = user({ id: `${role.toLowerCase()}1`, role });
+
+        await expectAppError(
+          service.changeStatus('c1', { status: 'EN_PROCESO' }, actor),
+          HttpStatus.FORBIDDEN,
+          ErrorCode.FORBIDDEN,
+          'Solo el agente asignado puede actualizar el estado de la queja',
+        );
+        expect(prisma.complaint.findFirst).not.toHaveBeenCalled();
+        expect(prisma.complaint.update).not.toHaveBeenCalled();
+        expect(notifications.create).not.toHaveBeenCalled();
+        expect(audit.log).not.toHaveBeenCalled();
+      }
+    });
+
     it('SE no asignado a la queja recibe 404', async () => {
       const actor = user({ id: 'se1', role: 'SE' });
       prisma.complaint.findFirst.mockResolvedValueOnce(
@@ -563,6 +586,30 @@ describe('ComplaintsService workflow', () => {
       expect(prisma.complaintResponse.create).toHaveBeenCalledTimes(1);
       expect(prisma.complaint.update).not.toHaveBeenCalled();
       expect(result.status).toBe('REALIZADO');
+    });
+
+    it('ADMIN y SUPPORT llamando addResponse directo en el servicio reciben 403', async () => {
+      const roles: Array<'ADMIN' | 'SUPPORT'> = ['ADMIN', 'SUPPORT'];
+
+      for (const role of roles) {
+        jest.clearAllMocks();
+        prisma.complaint.update.mockResolvedValue({});
+        notifications.create.mockResolvedValue(undefined);
+        audit.log.mockResolvedValue(undefined);
+        const actor = user({ id: `${role.toLowerCase()}1`, role });
+
+        await expectAppError(
+          service.addResponse('c1', { response: 'Intento' }, actor),
+          HttpStatus.FORBIDDEN,
+          ErrorCode.FORBIDDEN,
+          'Solo el agente asignado puede responder la queja',
+        );
+        expect(prisma.complaint.findFirst).not.toHaveBeenCalled();
+        expect(prisma.complaintResponse.create).not.toHaveBeenCalled();
+        expect(prisma.complaint.update).not.toHaveBeenCalled();
+        expect(notifications.create).not.toHaveBeenCalled();
+        expect(audit.log).not.toHaveBeenCalled();
+      }
     });
 
     it('respuesta a queja no asignada por SE responde 404', async () => {
