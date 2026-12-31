@@ -27,3 +27,4 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [00:58] Realtime v2 (sockets): gateway Socket.IO + RealtimeService + wiring complaints/tipos/notificaciones (commit 638cfdb; 158 unit, 39 e2e). Verificación E2E Playwright dos rondas: propagación 60-110 ms admin y app; citas: docs/superpowers/sdd/screenshots/realtime/, realtime2/.
 - [01:20] v2 pulido: socket auth movida a middleware (connect_error UNAUTHORIZED, commit d6d2ceb), CI workflow (60f5293). Verificación final: 161 unit / 42 e2e / tsc / eslint OK.
 - [v3/rudolfdev] Backend: unread-count, reopen, history, messages, rating, analytics, export CSV (cb998a9; 181 unit, 48 e2e). Nota: e2e puede flakear en paralelo sobre quejas_test; usar --runInBand (CI actualizado). Flake observado 1 vez (47/48) y verde al reintentar.
+- [v4/rudolfdev] Backend: prioridad/SLA, bulk, plantillas, auditoría, ajustes, notificaciones a soporte, exports, lastLoginAt (9be59f1; 232 unit, 59 e2e --runInBand).

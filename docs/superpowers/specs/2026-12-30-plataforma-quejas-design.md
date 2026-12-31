@@ -417,3 +417,12 @@ Decisión del usuario: todo cambio de estado, asignación, respuesta y notificac
 - Panel admin: `socket.io-client`, invalidación de React Query por evento; `refetchInterval` de respaldo a 60 s. Proxy Vite `/socket.io` con `ws: true`.
 - App Expo: `socket.io-client`; pantallas recargan silenciosamente al recibir eventos; reconexión al rotar token.
 - Verificación: E2E Playwright de dos contextos exigiendo propagación < 3 s sin recargar ni cambiar de pestaña.
+
+## 16. Adenda 2026-12-31 (v4) — Cerrando huecos del admin
+
+Según análisis del panel (ver `docs/superpowers/plans/2026-12-31-v4-admin-completo.md`):
+- Prioridad y SLA: enum `Priority { BAJA, MEDIA, ALTA }`, `dueAt` por `SLA_HOURS = { ALTA: 24, MEDIA: 72, BAJA: 168 }`, filtros `priority`, `unassigned`, `overdue`, orden `createdAt|updatedAt|priority|dueAt|status`.
+- Editar queja (ADMIN) y marcar duplicada (`duplicateOfId`), acciones masivas `bulk-assign|bulk-unassign|bulk-delete`.
+- Plantillas de respuesta (`/response-templates`), ajustes de entidad (`/settings`: `org.name`, `org.supportEmail`), auditoría global (`/audit`), notificaciones a soporte/admin al crear queja + filtro `unread` y `complaintId` en items, gestión de sesiones (`revoke-sessions`, `force-password-change`), `lastLoginAt`, exports de usuarios y analítica, analítica con rango y nuevas métricas.
+- Admin: notificaciones, plantillas, auditoría, ajustes, mapa Leaflet (`/map`), PWA, command palette ⌘K, error boundary, orden/filtros/bulk en bandeja, badges de prioridad/SLA, último acceso y acciones de usuario.
+- App Expo: sin cambios funcionales; consume endpoints aditivos.
