@@ -1,12 +1,11 @@
 import { Check, Clock, Play, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import { transitionLabel } from '@/lib/complaints';
 import { formatDate, formatDateTime } from '@/lib/date';
 import { STATUS_ORDER, statusBadgeTone, statusLabel } from '@/lib/labels';
-import type { ComplaintStatus } from '@/types';
+import type { ComplaintStatus, Role } from '@/types';
 
 interface StatusPipelineProps {
   status: ComplaintStatus;
@@ -17,13 +16,12 @@ interface StatusPipelineProps {
   slaText: string;
   overdue: boolean;
   transitions: ComplaintStatus[];
-  isAdmin: boolean;
-  selectValue: string;
+  role: Role | null | undefined;
+  isAssigned: boolean;
   pending: boolean;
   pendingNext: ComplaintStatus | null;
   error: string;
   onTransition: (next: ComplaintStatus) => void;
-  onSelectTransition: (value: string) => void;
 }
 
 const CURRENT_MARKER: Record<ComplaintStatus, string> = {
@@ -51,11 +49,18 @@ function nextLinearTransition(
   return null;
 }
 
-function emptyNote(status: ComplaintStatus): string {
+function emptyNote(
+  status: ComplaintStatus,
+  role: Role | null | undefined,
+  isAssigned: boolean,
+): string {
   if (status === 'REALIZADO') {
-    return 'La queja está realizada. Si la ciudadanía la reabre, volverá a En proceso.';
+    return 'La queja ya está finalizada.';
   }
-  return 'Solo el agente asignado o un administrador puede cambiar el estado.';
+  if ((role === 'ADMIN' || role === 'SUPPORT') && !isAssigned) {
+    return 'Asigna primero la queja a un agente SE para que pueda atenderla.';
+  }
+  return 'Solo el agente SE asignado puede cambiar el estado de esta queja.';
 }
 
 export function StatusPipeline({
@@ -67,13 +72,12 @@ export function StatusPipeline({
   slaText,
   overdue,
   transitions,
-  isAdmin,
-  selectValue,
+  role,
+  isAssigned,
   pending,
   pendingNext,
   error,
   onTransition,
-  onSelectTransition,
 }: StatusPipelineProps) {
   const currentIndex = STATUS_ORDER.indexOf(status);
   const linearNext = nextLinearTransition(status, transitions);
@@ -230,36 +234,9 @@ export function StatusPipeline({
         </div>
       )}
 
-      {isAdmin && hasActions && (
-        <div className={cn('w-full sm:max-w-xs', linearNext ? 'mt-3' : 'mt-4')}>
-          <label
-            htmlFor="complaint-status-select"
-            className="mb-1.5 block text-label-caps uppercase text-muted-foreground"
-          >
-            Cambiar estado
-          </label>
-          <Select
-            id="complaint-status-select"
-            aria-label="Cambiar estado a…"
-            value={selectValue}
-            disabled={pending}
-            onChange={(event) => onSelectTransition(event.target.value)}
-          >
-            <option value="" disabled>
-              Cambiar estado a…
-            </option>
-            {transitions.map((next) => (
-              <option key={next} value={next}>
-                {statusLabel(next)}
-              </option>
-            ))}
-          </Select>
-        </div>
-      )}
-
       {!hasActions && (
         <p className="mt-4 text-xs text-muted-foreground">
-          {emptyNote(status)}
+          {emptyNote(status, role, isAssigned)}
         </p>
       )}
 

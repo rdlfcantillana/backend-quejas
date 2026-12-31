@@ -115,15 +115,16 @@ test('StatusPipeline: pasos, estado actual visible, SLA y acciones por rol', () 
     'Inicio ${formatDate(startedAt)}',
     'Resuelta ${formatDate(resolvedAt)}',
     'transitionLabel(linearNext)',
-    'isAdmin && hasActions',
-    'aria-label="Cambiar estado a…"',
     'role="alert"',
-    'Solo el agente asignado o un administrador puede cambiar el estado.',
-    'La queja está realizada.',
+    'Solo el agente SE asignado puede cambiar el estado de esta queja.',
+    'Asigna primero la queja a un agente SE para que pueda atenderla.',
+    'La queja ya está finalizada.',
   ]) {
     assert.ok(src.includes(token), `StatusPipeline.tsx debe contener ${token}`);
   }
   assert.ok(!src.includes('#'), 'sin hex en StatusPipeline');
+  assert.ok(!src.includes('Cambiar estado'), 'sin select de estado para ADMIN');
+  assert.ok(!src.includes('Select'), 'StatusPipeline ya no usa Select');
 });
 
 test('AssignmentPanel: identidad, carga, asignación y estados de error', () => {

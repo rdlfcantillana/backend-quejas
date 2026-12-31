@@ -5,8 +5,6 @@ import type {
   SeWorkloadAgent,
 } from '../types';
 
-const ALL_STATUSES: ComplaintStatus[] = ['PENDIENTE', 'EN_PROCESO', 'REALIZADO'];
-
 export interface HistoryEntryLike {
   action: string;
   details: Record<string, unknown> | null;
@@ -121,36 +119,34 @@ const QUERY_FIELDS: (keyof ComplaintListParams)[] = [
   'order',
 ];
 
+/**
+ * Solo el agente SE asignado avanza el estado. `role` se mantiene en la firma
+ * por compatibilidad con llamadores existentes; ADMIN/SUPPORT no transicionan.
+ */
 export function allowedStatusTransitions(
   status: ComplaintStatus,
   role: Role | null | undefined,
   isAssignedSe: boolean,
 ): ComplaintStatus[] {
-  if (role === 'ADMIN') {
-    return ALL_STATUSES.filter((candidate) => candidate !== status);
-  }
+  if (role !== 'SE' || !isAssignedSe) return [];
 
-  if (role === 'SE' && isAssignedSe) {
-    switch (status) {
-      case 'PENDIENTE':
-        return ['EN_PROCESO'];
-      case 'EN_PROCESO':
-        return ['REALIZADO'];
-      case 'REALIZADO':
-      default:
-        return [];
-    }
+  switch (status) {
+    case 'PENDIENTE':
+      return ['EN_PROCESO'];
+    case 'EN_PROCESO':
+      return ['REALIZADO'];
+    case 'REALIZADO':
+    default:
+      return [];
   }
-
-  return [];
 }
 
+/** Solo el agente SE asignado puede responder. ADMIN/SUPPORT reciben 403. */
 export function canRespond(
   _status: ComplaintStatus,
   role: Role | null | undefined,
   isAssignedSe: boolean,
 ): boolean {
-  if (role === 'ADMIN') return true;
   return role === 'SE' && isAssignedSe;
 }
 

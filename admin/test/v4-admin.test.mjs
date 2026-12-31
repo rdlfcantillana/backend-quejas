@@ -308,9 +308,15 @@ test('ComplaintDetailPage y modales: prioridad, SLA, edición, duplicado, planti
     'onDuplicated',
     'StatusPipeline',
     'AssignmentPanel',
+    'Solo el agente SE asignado puede responder esta queja.',
+    'canRespond',
   ]) {
     assert.ok(src.includes(token), `ComplaintDetailPage.tsx debe contener ${token}`);
   }
+  assert.ok(
+    !src.includes('onSelectTransition'),
+    'ComplaintDetailPage.tsx no manda selección de estado de ADMIN',
+  );
   const assignment = read('components/complaints/AssignmentPanel.tsx');
   for (const token of [
     'Asignar al de menor carga',

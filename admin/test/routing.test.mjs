@@ -15,11 +15,17 @@ test('allowedStatusTransitions: SE asignado avanza un paso; sin asignar no puede
   assert.deepEqual(allowedStatusTransitions('PENDIENTE', 'SE', false), []);
 });
 
-test('allowedStatusTransitions: ADMIN puede pasar a cualquier otro estado', () => {
-  const transitions = allowedStatusTransitions('REALIZADO', 'ADMIN', false);
-  assert.ok(transitions.includes('PENDIENTE'));
-  assert.ok(transitions.includes('EN_PROCESO'));
-  assert.ok(!transitions.includes('REALIZADO'));
+test('allowedStatusTransitions: ADMIN y SUPPORT no pueden cambiar el estado', () => {
+  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO']) {
+    assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', false), []);
+    assert.deepEqual(allowedStatusTransitions(status, 'SUPPORT', false), []);
+    assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', true), []);
+    assert.deepEqual(allowedStatusTransitions(status, null, false), []);
+  }
+});
+
+test('allowedStatusTransitions: SE asignado en REALIZADO no transiciona', () => {
+  assert.deepEqual(allowedStatusTransitions('REALIZADO', 'SE', true), []);
 });
 
 test('canUnassign solo permite PENDIENTE y EN_PROCESO', () => {

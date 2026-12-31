@@ -96,7 +96,6 @@ export function ComplaintDetailPage() {
 
   const [assignOpen, setAssignOpen] = useState(false);
   const [unassignOpen, setUnassignOpen] = useState(false);
-  const [statusValue, setStatusValue] = useState('');
   const [statusError, setStatusError] = useState('');
   const [responseText, setResponseText] = useState('');
   const [responseError, setResponseError] = useState('');
@@ -131,7 +130,7 @@ export function ComplaintDetailPage() {
   const templatesQuery = useQuery({
     queryKey: ['response-templates', 'active'],
     queryFn: () => listResponseTemplates(false),
-    enabled: Boolean(id) && (role === 'ADMIN' || role === 'SE'),
+    enabled: Boolean(id) && isSeUser,
   });
 
   const workloadQuery = useQuery({
@@ -151,11 +150,9 @@ export function ComplaintDetailPage() {
     onSuccess: () => {
       toast.success('Estado actualizado');
       invalidateDetail();
-      setStatusValue('');
       setStatusError('');
     },
     onError: (err) => {
-      setStatusValue('');
       setStatusError(getErrorMessage(err));
     },
   });
@@ -299,10 +296,11 @@ export function ComplaintDetailPage() {
   const isAssignedSe = Boolean(
     role === 'SE' && complaint.assignedTo?.id === user?.id,
   );
-  const transitions =
-    role === 'ADMIN'
-      ? allowedStatusTransitions(complaint.status, 'ADMIN', false)
-      : allowedStatusTransitions(complaint.status, role, isAssignedSe);
+  const transitions = allowedStatusTransitions(
+    complaint.status,
+    role,
+    isAssignedSe,
+  );
   const canManage = canManageComplaints(role);
   const hasLocation =
     complaint.locationLat != null && complaint.locationLon != null;
@@ -343,14 +341,6 @@ export function ComplaintDetailPage() {
 
   const handleTransition = (next: ComplaintStatus) => {
     if (statusMutation.isPending) return;
-    setStatusError('');
-    statusMutation.mutate(next);
-  };
-
-  const handleSelectTransition = (value: string) => {
-    const next = value as ComplaintStatus | '';
-    if (!next || statusMutation.isPending) return;
-    setStatusValue(next);
     setStatusError('');
     statusMutation.mutate(next);
   };
@@ -537,8 +527,8 @@ export function ComplaintDetailPage() {
             slaText={slaText}
             overdue={overdue}
             transitions={transitions}
-            isAdmin={isAdmin}
-            selectValue={statusValue}
+            role={role}
+            isAssigned={Boolean(complaint.assignedTo)}
             pending={statusMutation.isPending}
             pendingNext={
               statusMutation.isPending
@@ -547,7 +537,6 @@ export function ComplaintDetailPage() {
             }
             error={statusError}
             onTransition={handleTransition}
-            onSelectTransition={handleSelectTransition}
           />
           <AssignmentPanel
             assignedTo={complaint.assignedTo}
@@ -641,6 +630,14 @@ export function ComplaintDetailPage() {
             ))}
           </ul>
         )}
+
+        {!canSendResponse &&
+          !isFinalized &&
+          (role === 'ADMIN' || role === 'SUPPORT') && (
+            <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
+              Solo el agente SE asignado puede responder esta queja.
+            </p>
+          )}
 
         {canSendResponse && (
           <form
