@@ -41,6 +41,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { getErrorMessage, getFieldErrors } from '@/lib/apiError';
+import { auditDescription } from '@/lib/audit';
 import {
   allowedStatusTransitions,
   canRespond,
@@ -973,21 +974,32 @@ export function ComplaintDetailPage() {
           </p>
         ) : (
           <ol className="mt-3 space-y-4 border-l border-border pl-4">
-            {(historyQuery.data ?? []).map((entry) => (
-              <li key={entry.id} className="relative">
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[1.3125rem] top-1.5 size-2 rounded-full bg-primary"
-                />
-                <p className="text-sm font-semibold text-foreground">
-                  {historyActionLabel(entry.action)}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {entry.actor ? fullName(entry.actor) : 'Sistema'} ·{' '}
-                  {formatDateTime(entry.createdAt)}
-                </p>
-              </li>
-            ))}
+            {(historyQuery.data ?? []).map((entry) => {
+              const description = auditDescription(
+                entry.action,
+                entry.details,
+              );
+              return (
+                <li key={entry.id} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[1.3125rem] top-1.5 size-2 rounded-full bg-primary"
+                  />
+                  <p className="text-sm font-semibold text-foreground">
+                    {historyActionLabel(entry.action)}
+                  </p>
+                  {description && (
+                    <p className="mt-0.5 whitespace-normal break-words text-xs text-muted-foreground">
+                      {description}
+                    </p>
+                  )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {entry.actor ? fullName(entry.actor) : 'Sistema'} ·{' '}
+                    {formatDateTime(entry.createdAt)}
+                  </p>
+                </li>
+              );
+            })}
           </ol>
         )}
       </Card>

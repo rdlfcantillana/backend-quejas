@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { History } from 'lucide-react';
 import { listAudit } from '@/api/audit';
@@ -29,6 +30,8 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { usePagination } from '@/hooks/usePagination';
 import {
   AUDIT_ENTITY_OPTIONS,
+  auditDescription,
+  auditDetailsJson,
   auditDetailsSummary,
   auditEntityLabel,
   shortId,
@@ -38,6 +41,52 @@ import { formatDateTime } from '@/lib/date';
 import { fullName } from '@/lib/format';
 import { historyActionLabel } from '@/lib/labels';
 import type { AuditListParams } from '@/types';
+
+function EntityReference({
+  entityType,
+  entityId,
+}: {
+  entityType: string;
+  entityId: string | null;
+}) {
+  if (entityType === 'Complaint' && entityId) {
+    return (
+      <Link
+        to={`/complaints/${entityId}`}
+        title={entityId}
+        className="inline-flex min-h-6 items-center rounded font-mono text-xs font-medium text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {shortId(entityId)}
+      </Link>
+    );
+  }
+  return (
+    <code
+      className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+      title={entityId ?? undefined}
+    >
+      {shortId(entityId)}
+    </code>
+  );
+}
+
+function AuditDetailsDisclosure({
+  details,
+}: {
+  details: Record<string, unknown> | null | undefined;
+}) {
+  if (auditDetailsSummary(details) === '—') return null;
+  return (
+    <details className="mt-1">
+      <summary className="inline-flex min-h-6 cursor-pointer items-center rounded text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        Ver datos
+      </summary>
+      <pre className="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded bg-muted px-1.5 py-1 text-xs text-muted-foreground">
+        {auditDetailsJson(details)}
+      </pre>
+    </details>
+  );
+}
 
 export function AuditPage() {
   const { page, limit, handlePageChange, setPage } = usePagination();
@@ -243,7 +292,10 @@ export function AuditPage() {
               </TableHeader>
               <TableBody>
                 {entries.map((entry) => {
-                  const summary = auditDetailsSummary(entry.details);
+                  const description = auditDescription(
+                    entry.action,
+                    entry.details,
+                  );
                   return (
                     <TableRow key={entry.id}>
                       <TableCell>{formatDateTime(entry.createdAt)}</TableCell>
@@ -263,24 +315,19 @@ export function AuditPage() {
                         >
                           {auditEntityLabel(entry.entityType)}
                         </span>{' '}
-                        <code
-                          className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-                          title={entry.entityId ?? undefined}
-                        >
-                          {shortId(entry.entityId)}
-                        </code>
+                        <EntityReference
+                          entityType={entry.entityType}
+                          entityId={entry.entityId}
+                        />
                       </TableCell>
                       <TableCell className="max-w-[22rem] whitespace-normal">
-                        {summary === '—' ? (
-                          '—'
-                        ) : (
-                          <code
-                            className="block truncate rounded bg-muted px-1.5 py-0.5 text-xs text-foreground"
-                            title={summary}
-                          >
-                            {summary}
-                          </code>
-                        )}
+                        <p
+                          className="whitespace-normal break-words text-sm text-foreground"
+                          title={entry.action}
+                        >
+                          {description || '—'}
+                        </p>
+                        <AuditDetailsDisclosure details={entry.details} />
                       </TableCell>
                     </TableRow>
                   );
@@ -291,7 +338,10 @@ export function AuditPage() {
 
           <div className="space-y-3 md:hidden">
             {entries.map((entry) => {
-              const summary = auditDetailsSummary(entry.details);
+              const description = auditDescription(
+                entry.action,
+                entry.details,
+              );
               return (
                 <Card key={entry.id} className="p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -307,15 +357,15 @@ export function AuditPage() {
                   </p>
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     Entidad: {auditEntityLabel(entry.entityType)}
-                    <code className="rounded bg-muted px-1.5 py-0.5">
-                      {shortId(entry.entityId)}
-                    </code>
+                    <EntityReference
+                      entityType={entry.entityType}
+                      entityId={entry.entityId}
+                    />
                   </p>
-                  {summary !== '—' && (
-                    <code className="mt-2 block break-words rounded bg-muted px-2 py-1 text-xs text-foreground">
-                      {summary}
-                    </code>
-                  )}
+                  <p className="mt-2 whitespace-normal break-words text-sm text-foreground">
+                    {description || '—'}
+                  </p>
+                  <AuditDetailsDisclosure details={entry.details} />
                 </Card>
               );
             })}
