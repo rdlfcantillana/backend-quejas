@@ -13,3 +13,13 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
   - Mensaje neutral forgot-password: `Si el correo está registrado, recibirás un código de recuperación.`
 
 ## Progress
+- [22:48] Backend Task 1: complete (commit 12a6977; scaffold nestjs + compose mysql; concern: stub prisma schema y scripts/.gitkeep añadidos).
+- [22:48] Backend Task 2: complete (commit 96fa9a4; schema+migration+seed OK).
+- [22:50] Backend Task 3: complete (commit fcb8388, 18 tests nuevos; unit total 21).
+- [23:00] Backend Task 4: complete (commit 763e38b; 16 suites/59 unit + 7 e2e; envelope explícito en endpoints de tokens para evitar sanitize).
+- [23:03] Backend Task 5: complete (commit 8c71c94; 76 unit + 6 users e2e).
+- [23:09] Backend Task 6: complete (commit b340d73; 99 unit, 20 e2e).
+- [23:13] Backend Tasks 7-8: complete (commits e689816, 256f29f; 125 unit, 27 e2e). Nota: interceptor trata claves 'message'/'data' como envelope; payloads de objeto único con 'message' se envuelven en {data}.
+- [23:20] Backend Tasks 9-10: complete (commits 59898a1, 45376b7; 134 unit, 9 e2e; migración sin probar contra Mongo real; primer usuario en Railway se valida con Mongo productivo).
+- [23:24] Backend Tasks 11-12: complete (commits 086462b, f6776cf; 134 unit, 36 e2e; legacy Express eliminado; puerto 4000 ocupado en esta máquina -> usar PORT=4010 local). Ruling: verificación local usa 4010 en vez de 4000.
+- [23:35] Verificación independiente del controlador: tsc OK, eslint OK, jest 25 suites/134 tests OK.

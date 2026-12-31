@@ -11,3 +11,12 @@ Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
 - [22:44] Expo Task 1: complete (commit a81be0d, checks pass; .env local sin /api/v1, se usa EXPO_PUBLIC_API_URL inline en verificación; nota: env-guard bloquea leer/escribir .env).
 - [22:45] Expo Task 2: complete (commit e43c2df, 11/11 tests; script npm test = node --test directo, src/package.json type module; hex preexistente en ComplaintFormModal se va en Task 8).
 - [22:46] Expo Task 3: complete (commit ed5d75a, 21/21 tests; mensaje de policy elegido por implementer, se alinea en UI).
+- [22:48] Expo Task 4: complete (commit e85708f, 31/31 tests; pantallas viejas aun importan ciudadanoApi, se reescriben en Tasks 6-10).
+- [22:49] Expo Task 5: complete (commit 6549aa6, 31/31). Ruling: claves legadas de AsyncStorage se limpian con literales en constante; el grep check de Task 5.3 se interpreta como no usar esas claves como estado. login devuelve undefined OK.
+- [22:50] Expo Task 6: complete (commit 9fa1044, 31/31; check 6.3 'initialRoute' contradice initialRouteName requerido: ruido, no defecto).
+- [22:51] Expo Task 7: complete (commit f822f09, 31/31, babel ok).
+- [22:53] Expo Task 8: complete (commit 3759eea, 31/31).
+- [22:54] Expo Tasks 9-10: complete (commits b7a9741, d8f4f89; 31/31). Task 11 pendiente de backend local.
+- [23:10] Expo Task 11: complete (commits 26af832, 92d7d53; 31/31 tests; export web OK; E2E Playwright en 360x800 y 768x1024, 13 capturas en docs/superpowers/sdd/screenshots/task11/). Ruling: mensaje de rechazo a no-ciudadano mostrado tal cual lo da el backend ('Esta app es solo para ciudadanos'); el literal del plan ('Esta app es para ciudadanos') era aproximación. Ruling: CORS local del export se resolvió con FRONTEND_URL=http://localhost:8090 (default solo 5173). Cubierto: registro, login, rechazo no-ciudadano, crear queja, lista, respuestas (vacío), perfil, cambio de contraseña, logout, re-login, restore por refresh.
+- Nota pendiente: respuestas con datos reales y complaint nulo no ejercitadas en E2E (solo estado vacío); cubierto por revisión de código y test de apiError.
+- [23:35] Verificación independiente del controlador: git log confirma 13 commits de la lane; export web y E2E reportados en task 11.

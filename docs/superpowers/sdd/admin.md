@@ -1,0 +1,20 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-12-30-admin-panel.md
+
+Repo: /Users/rodolfocantillana/proyectos/backend-quejas (app en admin/)
+Spec: docs/superpowers/specs/2026-12-30-plataforma-quejas-design.md
+
+## Setup rulings
+- Ruling: ejecución en main sin worktree (repo personal de una rama). Costo si está mal: commits directos en main, reversibles.
+- Plan reconciliado antes de ejecutar: `GET /users` usa `deleted=true` (sin `includeDeleted`); `GET /users/se/workload` devuelve `{ id, name, lastname, email, counts: {PENDIENTE,EN_PROCESO,REALIZADO}, total }`; `PATCH /auth/change-password` devuelve sesión nueva y el admin aplica `setAuth(session.user, session.accessToken)`.
+- Puerto API local: 4010 (4000 ocupado en esta máquina); proxy Vite apunta a http://localhost:4010.
+
+## Progress
+- [admin Task 1] complete (commit 05e4aa5, 5/5 tests, tsc/oxlint/build ok).
+- [23:29] admin Task 2: complete (commit 51b2f16, 9/9 tests, build/tsc/lint ok; contraste AA verificado en navegador).
+- [23:33] admin Tasks 3-4: complete (commits 8cd9312, 89c9ddf; 32/32 tests, tsc/lint/build ok).
+- [23:37] admin Tasks 5-7: complete (commits 18d9ccb, de6406d, 5934409; 61/61 tests).
+- [23:20] admin Tasks 8-9: complete (commits e0afd51, eea6208; 71/71 tests; Playwright ok). Rulings: (a) se agrega ítem "Dashboard" en nav de SE (spec §8: /dashboard es para todos los roles; homePathForRole SE sigue /my-complaints); (b) proxy Vite se cambia a http://localhost:4010 (4000 ocupado en esta máquina); (c) Header "Cambiar contraseña" ya cableado en Task 9, Task 15 solo agrega la página de perfil.
+- [23:54] admin Tasks 10-11: complete (commits 94bcd1e, 228ca97; 78/78 tests; Playwright ok; 5173 ocupado, verificación en 5199).
+- [00:03] admin Tasks 12-13: complete (commits 8a9885c, 3598794; 83/83 tests; Playwright ok en 5200; /profile stub hasta Task 15).
+- [00:11] admin Tasks 14-16: complete (commits 7ae777e, 24c84e7, 1e4acde; 90/90 tests; impeccable detect exit 0; modal forzado no descartable verificado).
+- [23:35] admin Task 17: complete (commits 0a3f6d7, b9fec30; 90/90 tests, tsc/lint/build ok; Playwright completo 360/768/1280, temas, reduced-motion, teclado; 42 capturas en docs/superpowers/sdd/screenshots/task17/; impeccable detect: único hallazgo overused-font Plus Jakarta Sans, justificado por spec §8.1). Verificación independiente del controlador: tsc/lint/test/build ok.
