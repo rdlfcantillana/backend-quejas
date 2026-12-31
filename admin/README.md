@@ -9,6 +9,25 @@ zustand 5, zod 4 y lucide-react.
 - Node 20+
 - API NestJS disponible en `/api/v1` (en desarrollo, proxy de Vite a `http://localhost:4010`)
 
+## Arranque local
+
+Copia `.env.example` a `.env` si necesitas cambiar la base del API:
+
+```bash
+cp .env.example .env
+```
+
+`VITE_API_URL` define la base del API (por defecto `/api/v1`). En desarrollo, el proxy de Vite reenvía `/api` a `http://localhost:4010`. El backend NestJS debe estar corriendo con MySQL en `13308` y la semilla cargada.
+
+Cuentas semilla:
+
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| ADMIN | `admin@quejas.local` | `Admin12345!` |
+| SUPPORT | `soporte@quejas.local` | `Soporte12345!` |
+| SE | `se@quejas.local` | `Agente12345!` |
+| CIUDADANO (solo API/app móvil) | `ciudadano@quejas.local` | `Ciudadano12345!` |
+
 ## Comandos
 
 ```bash
