@@ -78,6 +78,9 @@ describe('ComplaintsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    user: {
+      findMany: jest.fn(),
+    },
   } as any;
 
   let service: ComplaintsService;
@@ -93,6 +96,7 @@ describe('ComplaintsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.user.findMany.mockResolvedValue([]);
     service = new ComplaintsService(
       prisma,
       notifications,
@@ -264,7 +268,7 @@ describe('ComplaintsService', () => {
       description: { contains: escapeLike('50%_a') },
       createdAt: { gte: new Date(from), lte: new Date(to) },
     });
-    expect(args.orderBy).toEqual({ updatedAt: 'asc' });
+    expect(args.orderBy).toEqual([{ updatedAt: 'asc' }, { id: 'asc' }]);
     expect(args.select._count).toEqual({ select: { responses: true } });
     expect(result.data[0].responsesCount).toBe(3);
   });
@@ -313,7 +317,7 @@ describe('ComplaintsService', () => {
       status: 'EN_PROCESO',
       description: { contains: escapeLike('agua') },
     });
-    expect(args.orderBy).toEqual({ createdAt: 'desc' });
+    expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
     expect(result.meta.total).toBe(1);
   });
 

@@ -1,9 +1,10 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, Optional } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../config/prisma.service';
 import { EmailService } from '../email/email.service';
+import { SettingsService } from '../settings/settings.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import { hashToken } from '../../common/utils/token.util';
@@ -86,6 +87,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private emailService: EmailService,
+    @Optional() private settings?: SettingsService,
   ) {}
 
   private serializeUser(user: SessionUser): PublicUser {
@@ -244,6 +246,11 @@ export class AuthService {
         { code: ErrorCode.FORBIDDEN },
       );
     }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
 
     return this.issueSession(user);
   }
@@ -513,8 +520,28 @@ export class AuthService {
       },
     });
 
+    let orgName = '';
+    if (this.settings) {
+      try {
+        orgName = await this.settings.getOrgName();
+      } catch (error) {
+        this.logger.warn(
+          `No se pudo leer el nombre de la entidad: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
     try {
-      await this.emailService.sendPasswordResetCode(user.email, code, 10);
+      if (orgName.trim() !== '') {
+        await this.emailService.sendPasswordResetCode(
+          user.email,
+          code,
+          10,
+          orgName,
+        );
+      } else {
+        await this.emailService.sendPasswordResetCode(user.email, code, 10);
+      }
     } catch (error) {
       this.logger.warn(
         `No se pudo enviar el código de recuperación: ${error instanceof Error ? error.message : String(error)}`,

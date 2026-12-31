@@ -587,20 +587,20 @@ describe('ComplaintsService v3', () => {
         description: { contains: escapeLike('50%_a') },
         createdAt: { gte: new Date(from), lte: new Date(to) },
       });
-      expect(args.orderBy).toEqual({ updatedAt: 'asc' });
+      expect(args.orderBy).toEqual([{ updatedAt: 'asc' }, { id: 'asc' }]);
       expect(args.take).toBe(5000);
 
       expect(result.filename).toMatch(/^quejas-\d{8}-\d{4}\.csv$/);
       expect(result.content.startsWith('\uFEFF')).toBe(true);
       const lines = result.content.slice(1).split('\n');
       expect(lines[0]).toBe(
-        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces',
+        'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
       );
       expect(lines[1]).toBe(
-        'c1,"Tiene, coma y ""comillas"" y salto",Agua,REALIZADO,Ciu Dano,12345678,2026-12-01T10:00:00.000Z,Ana Agente,2026-12-02T12:00:00.000Z,5,2',
+        'c1,"Tiene, coma y ""comillas"" y salto",Agua,REALIZADO,Ciu Dano,12345678,2026-12-01T10:00:00.000Z,Ana Agente,2026-12-02T12:00:00.000Z,5,2,MEDIA,no',
       );
       expect(lines[2]).toBe(
-        'c2,Sin comillas,Luz,PENDIENTE,Otro Ciudadano,87654321,2026-12-03T10:00:00.000Z,,,,0',
+        'c2,Sin comillas,Luz,PENDIENTE,Otro Ciudadano,87654321,2026-12-03T10:00:00.000Z,,,,0,MEDIA,no',
       );
       expect(result.content).not.toMatch(/\r/);
     });
@@ -628,6 +628,8 @@ describe('ComplaintsService v3', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(4)
         .mockResolvedValueOnce(3)
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(2);
       prisma.complaint.findMany
         .mockResolvedValueOnce([
@@ -642,11 +644,25 @@ describe('ComplaintsService v3', () => {
         ])
         .mockResolvedValueOnce([{ rating: 4 }, { rating: 5 }])
         .mockResolvedValueOnce([
+          {
+            id: 'u1',
+            description: 'Sin asignar antigua',
+            priority: 'ALTA',
+            dueAt: null,
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+        ])
+        .mockResolvedValueOnce([
           { createdAt: new Date('2026-12-31T01:00:00.000Z') },
           { createdAt: new Date('2026-12-31T05:00:00.000Z') },
           { createdAt: new Date('2026-12-30T23:00:00.000Z') },
         ]);
       prisma.complaint.groupBy
+        .mockResolvedValueOnce([
+          { priority: 'ALTA', _count: { _all: 2 } },
+          { priority: 'MEDIA', _count: { _all: 5 } },
+          { priority: 'BAJA', _count: { _all: 3 } },
+        ])
         .mockResolvedValueOnce([
           { typeId: 't1', _count: { _all: 2 } },
           { typeId: 't2', _count: { _all: 5 } },
@@ -658,15 +674,25 @@ describe('ComplaintsService v3', () => {
         .mockResolvedValueOnce([
           { assignedToId: 'se1', _count: { _all: 2 } },
           { assignedToId: 'se2', _count: { _all: 1 } },
+        ])
+        .mockResolvedValueOnce([{ assignedToId: 'se1', _count: { _all: 1 } }])
+        .mockResolvedValueOnce([
+          { createdById: 'cit1', _count: { _all: 4 } },
+          { createdById: 'cit2', _count: { _all: 1 } },
         ]);
       prisma.complaintType.findMany.mockResolvedValue([
         { id: 't1', name: 'Agua' },
         { id: 't2', name: 'Luz' },
       ]);
-      prisma.user.findMany.mockResolvedValue([
-        { id: 'se1', name: 'Ana', lastname: 'Agente' },
-        { id: 'se2', name: 'Beto', lastname: 'Agente' },
-      ]);
+      prisma.user.findMany
+        .mockResolvedValueOnce([
+          { id: 'se1', name: 'Ana', lastname: 'Agente' },
+          { id: 'se2', name: 'Beto', lastname: 'Agente' },
+        ])
+        .mockResolvedValueOnce([
+          { id: 'cit1', name: 'Ciu', lastname: 'Uno' },
+          { id: 'cit2', name: 'Ciu', lastname: 'Dos' },
+        ]);
 
       const result = await service.analytics();
 
@@ -676,10 +702,32 @@ describe('ComplaintsService v3', () => {
         EN_PROCESO: 4,
         REALIZADO: 3,
       });
+      expect(result.porPrioridad).toEqual({
+        BAJA: 3,
+        MEDIA: 5,
+        ALTA: 2,
+      });
       expect(result.promedioResolucionHoras).toBe(2.5);
       expect(result.promedioCalificacion).toBe(4.5);
       expect(result.totalCalificadas).toBe(2);
       expect(result.reabiertas).toBe(2);
+      expect(result.vencidas).toBe(1);
+      expect(result.sinAsignar).toEqual({
+        total: 2,
+        masAntiguas: [
+          {
+            id: 'u1',
+            description: 'Sin asignar antigua',
+            priority: 'ALTA',
+            dueAt: null,
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+        ],
+      });
+      expect(result.topCiudadanos).toEqual([
+        { id: 'cit1', name: 'Ciu', lastname: 'Uno', count: 4 },
+        { id: 'cit2', name: 'Ciu', lastname: 'Dos', count: 1 },
+      ]);
       expect(result.porTipo).toEqual([
         { id: 't2', name: 'Luz', count: 5 },
         { id: 't1', name: 'Agua', count: 2 },
@@ -691,6 +739,7 @@ describe('ComplaintsService v3', () => {
           lastname: 'Agente',
           asignadas: 4,
           resueltas: 2,
+          vencidas: 1,
         },
         {
           id: 'se2',
@@ -698,6 +747,7 @@ describe('ComplaintsService v3', () => {
           lastname: 'Agente',
           asignadas: 1,
           resueltas: 1,
+          vencidas: 0,
         },
       ]);
       expect(result.serieUltimos14Dias).toHaveLength(14);

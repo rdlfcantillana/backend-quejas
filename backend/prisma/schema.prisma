@@ -21,6 +21,12 @@ enum ComplaintStatus {
   REALIZADO
 }
 
+enum Priority {
+  BAJA
+  MEDIA
+  ALTA
+}
+
 model User {
   id                  String              @id @default(uuid())
   name                String
@@ -33,6 +39,7 @@ model User {
   failedLoginAttempts Int                 @default(0)
   lockedUntil         DateTime?
   mustChangePassword  Boolean             @default(false)
+  lastLoginAt         DateTime?
   deletedAt           DateTime?
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
@@ -43,6 +50,7 @@ model User {
   passwordResets      PasswordReset[]
   notifications       Notification[]
   complaintMessages   ComplaintMessage[]
+  responseTemplates   ResponseTemplate[]  @relation("TemplateAuthor")
   @@map("users")
 }
 
@@ -93,6 +101,11 @@ model Complaint {
   createdBy    User                @relation("ComplaintCreatedBy", fields: [createdById], references: [id])
   assignedToId String?
   assignedTo   User?               @relation("ComplaintAssignedTo", fields: [assignedToId], references: [id])
+  priority     Priority            @default(MEDIA)
+  dueAt        DateTime?
+  duplicateOfId String?
+  duplicateOf  Complaint?          @relation("ComplaintDuplicate", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates   Complaint[]         @relation("ComplaintDuplicate")
   locationLat  Float?
   locationLon  Float?
   createdAt    DateTime            @default(now())
@@ -110,6 +123,8 @@ model Complaint {
   @@index([assignedToId])
   @@index([createdById])
   @@index([typeId])
+  @@index([priority])
+  @@index([dueAt])
   @@map("complaints")
 }
 
@@ -160,4 +175,23 @@ model AuditLog {
   createdAt  DateTime @default(now())
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model ResponseTemplate {
+  id          String   @id @default(uuid())
+  title       String
+  body        String   @db.Text
+  active      Boolean  @default(true)
+  createdById String?
+  createdBy   User?    @relation("TemplateAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@map("response_templates")
+}
+
+model Setting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+  @@map("settings")
 }

@@ -1,4 +1,4 @@
-import type { ComplaintStatus } from '../../../generated/client';
+import type { ComplaintStatus, Priority } from '../../../generated/client';
 
 export interface ComplaintTypeItem {
   id: string;
@@ -17,6 +17,9 @@ export interface ComplaintListItem {
   locationLon: number | null;
   createdAt: Date;
   updatedAt: Date;
+  priority: Priority;
+  dueAt: Date | null;
+  duplicateOfId: string | null;
   rating: number | null;
   ratingComment: string | null;
   ratedAt: Date | null;
@@ -33,6 +36,7 @@ export interface ComplaintResponseItem {
 }
 
 export interface ComplaintDetail extends ComplaintListItem {
+  duplicateOf: { id: string; description: string } | null;
   responses: ComplaintResponseItem[];
 }
 
@@ -54,17 +58,36 @@ export interface ComplaintHistoryItem {
 export interface ComplaintAnalytics {
   total: number;
   porEstado: Record<ComplaintStatus, number>;
+  porPrioridad: Record<Priority, number>;
   porTipo: Array<{ id: string; name: string; count: number }>;
   promedioResolucionHoras: number | null;
   promedioCalificacion: number | null;
   totalCalificadas: number;
   reabiertas: number;
+  vencidas: number;
+  sinAsignar: {
+    total: number;
+    masAntiguas: Array<{
+      id: string;
+      description: string;
+      priority: Priority;
+      dueAt: Date | null;
+      createdAt: Date;
+    }>;
+  };
+  topCiudadanos: Array<{
+    id: string;
+    name: string;
+    lastname: string;
+    count: number;
+  }>;
   porAgente: Array<{
     id: string;
     name: string;
     lastname: string;
     asignadas: number;
     resueltas: number;
+    vencidas: number;
   }>;
   serieUltimos14Dias: Array<{ date: string; count: number }>;
 }

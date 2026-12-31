@@ -1,4 +1,4 @@
-import type { ComplaintStatus } from '../../../generated/client';
+import type { ComplaintStatus, Priority } from '../../../generated/client';
 import type {
   ComplaintListItem,
   ComplaintMessageItem,
@@ -26,6 +26,9 @@ export interface RealtimeEventPayloads {
     status?: ComplaintStatus;
     assignedToId?: string | null;
     deleted?: boolean;
+    priority?: Priority;
+    dueAt?: Date | null;
+    duplicateOfId?: string | null;
   };
   'complaint.response.created': {
     complaintId: string;

@@ -10,7 +10,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { PasswordChangeGuard } from '../../common/guards/password-change.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { ListNotificationsQueryDto } from './notifications.dto';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
@@ -24,7 +24,10 @@ export class NotificationsController {
   }
 
   @Get()
-  listMine(@CurrentUser('id') userId: string, @Query() query: PaginationDto) {
+  listMine(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListNotificationsQueryDto,
+  ) {
     return this.notificationsService.listMine(userId, query);
   }
 

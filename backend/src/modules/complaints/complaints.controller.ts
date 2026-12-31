@@ -22,13 +22,18 @@ import {
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { ComplaintsService } from './complaints.service';
 import {
+  AnalyticsQueryDto,
   AssignComplaintDto,
+  BulkAssignComplaintsDto,
+  BulkIdsDto,
   CreateComplaintDto,
   CreateMessageDto,
   CreateResponseDto,
+  DuplicateComplaintDto,
   ListAssignedQueryDto,
   ListComplaintsQueryDto,
   RateComplaintDto,
+  UpdateComplaintDto,
   UpdateComplaintStatusDto,
 } from './complaints.dto';
 
@@ -91,10 +96,67 @@ export class ComplaintsController {
     res.status(200).send(content);
   }
 
+  @Get('analytics/export')
+  @Roles('SUPPORT', 'ADMIN')
+  async exportAnalyticsCsv(
+    @Query() query: AnalyticsQueryDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { filename, content } =
+      await this.complaintsService.exportAnalyticsCsv(query);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(content);
+  }
+
   @Get('analytics')
   @Roles('SUPPORT', 'ADMIN')
-  analytics() {
-    return this.complaintsService.analytics();
+  analytics(@Query() query: AnalyticsQueryDto) {
+    return this.complaintsService.analytics(query);
+  }
+
+  @Post('bulk-assign')
+  @Roles('SUPPORT', 'ADMIN')
+  bulkAssign(
+    @Body() dto: BulkAssignComplaintsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.bulkAssign(dto, user);
+  }
+
+  @Post('bulk-unassign')
+  @Roles('SUPPORT', 'ADMIN')
+  bulkUnassign(
+    @Body() dto: BulkIdsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.bulkUnassign(dto, user);
+  }
+
+  @Post('bulk-delete')
+  @Roles('ADMIN')
+  bulkDelete(@Body() dto: BulkIdsDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.complaintsService.bulkDelete(dto, user);
+  }
+
+  @Post(':id/duplicate')
+  @Roles('ADMIN')
+  duplicate(
+    @Param('id') id: string,
+    @Body() dto: DuplicateComplaintDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.duplicate(id, dto, user);
+  }
+
+  @Patch(':id')
+  @Roles('ADMIN')
+  edit(
+    @Param('id') id: string,
+    @Body() dto: UpdateComplaintDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.complaintsService.edit(id, dto, user);
   }
 
   @Get(':id')

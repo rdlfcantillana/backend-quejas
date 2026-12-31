@@ -6,6 +6,7 @@ import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import { Paginated, paginatedMeta } from '../../common/dto/pagination.dto';
 import { escapeLike } from '../../common/utils/like.util';
+import { csvDocument, dateStamp } from '../../common/utils/csv.util';
 import { AuditService } from '../audit/audit.service';
 import { CreateUserDto, ListUsersQueryDto, UpdateUserDto } from './users.dto';
 import { USER_PUBLIC_SELECT, UserPublic } from './user.select';
@@ -30,6 +31,19 @@ const ACCOUNT_DISABLED_MESSAGE =
   'Esta cuenta está desactivada; contacta al administrador';
 const OPEN_COMPLAINTS_MESSAGE =
   'Este agente tiene quejas abiertas asignadas. Reasígnalas antes de continuar.';
+const EXPORT_MAX_ROWS = 5000;
+const USER_EXPORT_HEADERS = [
+  'id',
+  'nombre',
+  'apellido',
+  'ci',
+  'email',
+  'rol',
+  'activo',
+  'eliminado',
+  'ultimo_acceso',
+  'creado',
+];
 
 @Injectable()
 export class UsersService {
@@ -38,9 +52,7 @@ export class UsersService {
     private readonly audit: AuditService,
   ) {}
 
-  async findAll(query: ListUsersQueryDto): Promise<Paginated<UserPublic>> {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
+  private buildUserWhere(query: ListUsersQueryDto): Prisma.UserWhereInput {
     const where: Prisma.UserWhereInput = {};
 
     if (query.q !== undefined && query.q.trim() !== '') {
@@ -55,6 +67,13 @@ export class UsersService {
     if (query.role !== undefined) where.role = query.role;
     if (query.isActive !== undefined) where.isActive = query.isActive;
     where.deletedAt = query.deleted === true ? { not: null } : null;
+    return where;
+  }
+
+  async findAll(query: ListUsersQueryDto): Promise<Paginated<UserPublic>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const where = this.buildUserWhere(query);
 
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({
@@ -280,6 +299,92 @@ export class UsersService {
     });
 
     return restored;
+  }
+
+  async exportCsv(
+    query: ListUsersQueryDto,
+  ): Promise<{ filename: string; content: string }> {
+    const where = this.buildUserWhere(query);
+    const rows = await this.prisma.user.findMany({
+      where,
+      select: USER_PUBLIC_SELECT,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: EXPORT_MAX_ROWS,
+    });
+    const rowsOut: unknown[][] = [USER_EXPORT_HEADERS];
+    for (const user of rows as UserPublic[]) {
+      rowsOut.push([
+        user.id,
+        user.name,
+        user.lastname,
+        user.ci,
+        user.email,
+        user.role,
+        user.isActive ? 'sí' : 'no',
+        user.deletedAt ? 'sí' : 'no',
+        user.lastLoginAt instanceof Date
+          ? user.lastLoginAt.toISOString()
+          : (user.lastLoginAt ?? ''),
+        user.createdAt instanceof Date
+          ? user.createdAt.toISOString()
+          : user.createdAt,
+      ]);
+    }
+    return {
+      filename: `usuarios-${dateStamp(new Date())}.csv`,
+      content: csvDocument(rowsOut),
+    };
+  }
+
+  async revokeSessions(id: string, actorId: string): Promise<void> {
+    const target = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, deletedAt: true },
+    });
+    if (!target || target.deletedAt != null) {
+      throw new AppException(USER_NOT_FOUND_MESSAGE, HttpStatus.NOT_FOUND, {
+        code: ErrorCode.NOT_FOUND,
+      });
+    }
+    await this.prisma.refreshToken.deleteMany({ where: { userId: id } });
+    await this.audit.log({
+      actorId,
+      action: 'user.revoke_sessions',
+      entityType: 'User',
+      entityId: id,
+    });
+  }
+
+  async forcePasswordChange(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new AppException(
+        'No puedes forzar el cambio de contraseña de tu propia cuenta',
+        HttpStatus.BAD_REQUEST,
+        { code: ErrorCode.VALIDATION_ERROR },
+      );
+    }
+    const target = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, deletedAt: true },
+    });
+    if (!target || target.deletedAt != null) {
+      throw new AppException(USER_NOT_FOUND_MESSAGE, HttpStatus.NOT_FOUND, {
+        code: ErrorCode.NOT_FOUND,
+      });
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: { mustChangePassword: true },
+      });
+      await tx.refreshToken.deleteMany({ where: { userId: id } });
+    });
+    await this.audit.log({
+      actorId,
+      action: 'user.force_password_change',
+      entityType: 'User',
+      entityId: id,
+    });
   }
 
   async getSeWorkload(): Promise<SEWorkloadItem[]> {

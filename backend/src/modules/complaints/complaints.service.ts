@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/client';
-import type { ComplaintStatus } from '../../../generated/client';
+import type { ComplaintStatus, Priority } from '../../../generated/client';
 import { PrismaService } from '../../config/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -10,17 +10,24 @@ import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import { Paginated, paginatedMeta } from '../../common/dto/pagination.dto';
 import { escapeLike } from '../../common/utils/like.util';
+import { csvDocument, dateStamp } from '../../common/utils/csv.util';
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import {
+  AnalyticsQueryDto,
   AssignComplaintDto,
+  BulkAssignComplaintsDto,
+  BulkIdsDto,
   CreateComplaintDto,
   CreateMessageDto,
   CreateResponseDto,
+  DuplicateComplaintDto,
   ListAssignedQueryDto,
   ListComplaintsQueryDto,
   RateComplaintDto,
+  UpdateComplaintDto,
   UpdateComplaintStatusDto,
 } from './complaints.dto';
+import { computeDueAt, isOverdue } from './complaints.constants';
 import {
   ALLOWED_SE_TRANSITIONS,
   ComplaintAnalytics,
@@ -51,6 +58,10 @@ const REOPEN_NOT_FINALIZED_MESSAGE =
   'Solo puedes reabrir una queja marcada como realizada';
 const RATING_NOT_RESOLVED_MESSAGE = 'Solo puedes calificar una queja resuelta';
 const ALREADY_RATED_MESSAGE = 'Ya calificaste esta queja';
+const EDIT_EMPTY_MESSAGE = 'Debes indicar al menos un campo para editar';
+const DUPLICATE_SELF_MESSAGE =
+  'No puedes marcar una queja como duplicada de sí misma';
+const ALREADY_DUPLICATE_MESSAGE = 'La queja ya fue marcada como duplicada';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPORT_MAX_ROWS = 5000;
@@ -66,6 +77,8 @@ const CSV_HEADERS = [
   'cerrada',
   'calificacion',
   'reabierta_veces',
+  'prioridad',
+  'vencida',
 ];
 
 function round2(value: number): number {
@@ -74,22 +87,6 @@ function round2(value: number): number {
 
 function dateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
-}
-
-function csvCell(value: unknown): string {
-  let raw = '';
-  if (typeof value === 'string') {
-    raw = value;
-  } else if (typeof value === 'number' || typeof value === 'boolean') {
-    raw = String(value);
-  } else if (value !== null && value !== undefined) {
-    raw = JSON.stringify(value) ?? '';
-  }
-  const singleLine = raw.replace(/[\r\n]+/g, ' ');
-  if (/[",]/.test(singleLine)) {
-    return `"${singleLine.replace(/"/g, '""')}"`;
-  }
-  return singleLine;
 }
 
 function exportFileName(now: Date): string {
@@ -113,6 +110,9 @@ const complaintListSelect = {
   locationLon: true,
   createdAt: true,
   updatedAt: true,
+  priority: true,
+  dueAt: true,
+  duplicateOfId: true,
   rating: true,
   ratingComment: true,
   ratedAt: true,
@@ -129,6 +129,7 @@ const complaintDetailSelect = {
   ...complaintListSelect,
   createdById: true,
   assignedToId: true,
+  duplicateOf: { select: { id: true, description: true } },
   responses: {
     select: {
       id: true,
@@ -156,6 +157,8 @@ const exportSelect = {
   assignedTo: { select: { name: true, lastname: true } },
   createdAt: true,
   resolvedAt: true,
+  priority: true,
+  dueAt: true,
   rating: true,
   reopenedCount: true,
 } satisfies Prisma.ComplaintSelect;
@@ -192,6 +195,9 @@ interface ComplaintListRow {
   locationLon: number | null;
   createdAt: Date;
   updatedAt: Date;
+  priority?: Priority;
+  dueAt?: Date | null;
+  duplicateOfId?: string | null;
   rating: number | null;
   ratingComment: string | null;
   ratedAt: Date | null;
@@ -203,6 +209,7 @@ interface ComplaintListRow {
 interface ComplaintDetailRow extends ComplaintListRow {
   createdById: string;
   assignedToId: string | null;
+  duplicateOf?: { id: string; description: string } | null;
   responses: Array<{
     id: string;
     response: string;
@@ -246,6 +253,9 @@ function toListItem(row: ComplaintListRow): ComplaintListItem {
     locationLon: row.locationLon ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    priority: row.priority ?? 'MEDIA',
+    dueAt: row.dueAt ?? null,
+    duplicateOfId: row.duplicateOfId ?? null,
     rating: row.rating ?? null,
     ratingComment: row.ratingComment ?? null,
     ratedAt: row.ratedAt ?? null,
@@ -323,6 +333,8 @@ interface ComplaintLoadRow {
   createdById: string;
   deletedAt: Date | null;
   rating: number | null;
+  priority?: Priority;
+  duplicateOfId?: string | null;
 }
 
 const complaintLoadSelect = {
@@ -332,6 +344,15 @@ const complaintLoadSelect = {
   createdById: true,
   deletedAt: true,
   rating: true,
+  priority: true,
+  duplicateOfId: true,
+} satisfies Prisma.ComplaintSelect;
+
+const complaintBulkSelect = {
+  id: true,
+  status: true,
+  assignedToId: true,
+  createdById: true,
 } satisfies Prisma.ComplaintSelect;
 
 @Injectable()
@@ -357,11 +378,14 @@ export class ComplaintsService {
       });
     }
 
+    const now = new Date();
     const data: Prisma.ComplaintUncheckedCreateInput = {
       description: dto.description,
       status: 'PENDIENTE',
       typeId: dto.typeId,
       createdById,
+      priority: 'MEDIA',
+      dueAt: computeDueAt('MEDIA', now),
     };
     if (dto.locationLat !== undefined) data.locationLat = dto.locationLat;
     if (dto.locationLon !== undefined) data.locationLon = dto.locationLon;
@@ -372,7 +396,30 @@ export class ComplaintsService {
     });
     const item = toListItem(created);
     this.realtime.emitToStaff('complaint.created', { complaint: item });
+    await this.notifyStaffNewComplaint(created.id, complaintType.name);
     return item;
+  }
+
+  private async notifyStaffNewComplaint(
+    complaintId: string,
+    typeName: string,
+  ): Promise<void> {
+    const staff = await this.prisma.user.findMany({
+      where: {
+        role: { in: ['SUPPORT', 'ADMIN'] },
+        isActive: true,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    const message = NOTIFICATION_MESSAGES.newComplaint(typeName);
+    for (const member of staff) {
+      await this.notifications.create({
+        userId: member.id,
+        complaintId,
+        message,
+      });
+    }
   }
 
   async findMine(
@@ -467,8 +514,13 @@ export class ComplaintsService {
     };
 
     if (query.status !== undefined) where.status = query.status;
+    if (query.priority !== undefined) where.priority = query.priority;
     if (query.q !== undefined && query.q.trim() !== '') {
       where.description = { contains: escapeLike(query.q.trim()) };
+    }
+    if (query.overdue === true) {
+      where.dueAt = { lt: new Date() };
+      where.AND = [{ status: { not: 'REALIZADO' } }];
     }
 
     const orderBy = this.buildOrder(query);
@@ -554,6 +606,7 @@ export class ComplaintsService {
     const detail: ComplaintDetailRow = complaint;
     return {
       ...toListItem(detail),
+      duplicateOf: detail.duplicateOf ?? null,
       responses: detail.responses.map(toResponseItem),
     };
   }
@@ -762,45 +815,48 @@ export class ComplaintsService {
       orderBy: this.buildOrder(query),
       take: EXPORT_MAX_ROWS,
     });
-    const lines = [CSV_HEADERS.join(',')];
-    for (const row of rows) {
-      lines.push(
-        [
-          row.id,
-          row.description,
-          row.type.name,
-          row.status,
-          `${row.createdBy.name} ${row.createdBy.lastname}`,
-          row.createdBy.ci,
-          row.createdAt instanceof Date
-            ? row.createdAt.toISOString()
-            : row.createdAt,
-          row.assignedTo
-            ? `${row.assignedTo.name} ${row.assignedTo.lastname}`
-            : '',
-          row.resolvedAt instanceof Date
-            ? row.resolvedAt.toISOString()
-            : (row.resolvedAt ?? ''),
-          row.rating ?? '',
-          row.reopenedCount,
-        ]
-          .map(csvCell)
-          .join(','),
-      );
-    }
     const now = new Date();
+    const rowsOut: unknown[][] = [CSV_HEADERS];
+    for (const row of rows) {
+      const priority: Priority =
+        (row as { priority?: Priority }).priority ?? 'MEDIA';
+      const dueAt = (row as { dueAt?: Date | null }).dueAt ?? null;
+      rowsOut.push([
+        row.id,
+        row.description,
+        row.type.name,
+        row.status,
+        `${row.createdBy.name} ${row.createdBy.lastname}`,
+        row.createdBy.ci,
+        row.createdAt instanceof Date
+          ? row.createdAt.toISOString()
+          : row.createdAt,
+        row.assignedTo
+          ? `${row.assignedTo.name} ${row.assignedTo.lastname}`
+          : '',
+        row.resolvedAt instanceof Date
+          ? row.resolvedAt.toISOString()
+          : (row.resolvedAt ?? ''),
+        row.rating ?? '',
+        row.reopenedCount,
+        priority,
+        isOverdue(dueAt, row.status, null, now) ? 'sí' : 'no',
+      ]);
+    }
     return {
       filename: exportFileName(now),
-      content: '\uFEFF' + lines.join('\n') + '\n',
+      content: csvDocument(rowsOut),
     };
   }
 
-  async analytics(): Promise<ComplaintAnalytics> {
+  async analytics(query: AnalyticsQueryDto = {}): Promise<ComplaintAnalytics> {
     const now = new Date();
     const todayStart = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
     );
-    const seriesStart = new Date(todayStart.getTime() - 13 * DAY_MS);
+    const days = Math.min(Math.max(query.days ?? 14, 1), 31);
+    const seriesStart = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
+    const base = this.buildAnalyticsWhere(query);
 
     const [
       total,
@@ -808,56 +864,104 @@ export class ComplaintsService {
       enProceso,
       realizado,
       reabiertas,
+      vencidas,
+      sinAsignarTotal,
       resolvedRows,
       ratingRows,
+      priorityGroups,
       typeGroups,
       agentGroups,
       resolvedAgentGroups,
+      overdueAgentGroups,
+      citizenGroups,
+      oldestUnassigned,
       recentComplaints,
     ] = await Promise.all([
-      this.prisma.complaint.count({ where: { deletedAt: null } }),
+      this.prisma.complaint.count({ where: base }),
       this.prisma.complaint.count({
-        where: { deletedAt: null, status: 'PENDIENTE' },
+        where: { ...base, status: 'PENDIENTE' },
       }),
       this.prisma.complaint.count({
-        where: { deletedAt: null, status: 'EN_PROCESO' },
+        where: { ...base, status: 'EN_PROCESO' },
       }),
       this.prisma.complaint.count({
-        where: { deletedAt: null, status: 'REALIZADO' },
+        where: { ...base, status: 'REALIZADO' },
       }),
       this.prisma.complaint.count({
-        where: { deletedAt: null, reopenedCount: { gt: 0 } },
+        where: { ...base, reopenedCount: { gt: 0 } },
+      }),
+      this.prisma.complaint.count({
+        where: {
+          ...base,
+          status: { not: 'REALIZADO' },
+          dueAt: { lt: now },
+        },
+      }),
+      this.prisma.complaint.count({
+        where: { ...base, assignedToId: null },
       }),
       this.prisma.complaint.findMany({
         where: {
-          deletedAt: null,
+          ...base,
           status: 'REALIZADO',
           resolvedAt: { not: null },
         },
         select: { createdAt: true, resolvedAt: true },
       }),
       this.prisma.complaint.findMany({
-        where: { deletedAt: null, rating: { not: null } },
+        where: { ...base, rating: { not: null } },
         select: { rating: true },
       }),
       this.prisma.complaint.groupBy({
+        by: ['priority'],
+        where: base,
+        _count: { _all: true },
+      }),
+      this.prisma.complaint.groupBy({
         by: ['typeId'],
-        where: { deletedAt: null },
+        where: base,
         _count: { _all: true },
       }),
       this.prisma.complaint.groupBy({
         by: ['assignedToId'],
-        where: { deletedAt: null, assignedToId: { not: null } },
+        where: { ...base, assignedToId: { not: null } },
         _count: { _all: true },
       }),
       this.prisma.complaint.groupBy({
         by: ['assignedToId'],
         where: {
-          deletedAt: null,
+          ...base,
           assignedToId: { not: null },
           status: 'REALIZADO',
         },
         _count: { _all: true },
+      }),
+      this.prisma.complaint.groupBy({
+        by: ['assignedToId'],
+        where: {
+          ...base,
+          assignedToId: { not: null },
+          status: { not: 'REALIZADO' },
+          dueAt: { lt: now },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.complaint.groupBy({
+        by: ['createdById'],
+        where: base,
+        _count: { _all: true },
+      }),
+      this.prisma.complaint.findMany({
+        where: { ...base, assignedToId: null },
+        select: {
+          id: true,
+          description: true,
+          priority: true,
+          dueAt: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 5,
       }),
       this.prisma.complaint.findMany({
         where: { deletedAt: null, createdAt: { gte: seriesStart } },
@@ -894,6 +998,20 @@ export class ComplaintsService {
               ratings.length,
           )
         : null;
+
+    const porPrioridad: Record<Priority, number> = {
+      BAJA: 0,
+      MEDIA: 0,
+      ALTA: 0,
+    };
+    for (const group of priorityGroups as Array<{
+      priority: Priority;
+      _count: { _all: number };
+    }>) {
+      if (group.priority in porPrioridad) {
+        porPrioridad[group.priority] = group._count._all;
+      }
+    }
 
     const typeIds = typeGroups.map((group: { typeId: string }) => group.typeId);
     const types =
@@ -937,6 +1055,15 @@ export class ComplaintsService {
         resolvedCounts.set(group.assignedToId, group._count._all);
       }
     }
+    const overdueCounts = new Map<string, number>();
+    for (const group of overdueAgentGroups as Array<{
+      assignedToId: string | null;
+      _count: { _all: number };
+    }>) {
+      if (group.assignedToId) {
+        overdueCounts.set(group.assignedToId, group._count._all);
+      }
+    }
     const agentIds = Array.from(assignedCounts.entries())
       .filter(([, count]) => count > 0)
       .map(([id]) => id);
@@ -954,6 +1081,7 @@ export class ComplaintsService {
         lastname: agent.lastname,
         asignadas: assignedCounts.get(agent.id) ?? 0,
         resueltas: resolvedCounts.get(agent.id) ?? 0,
+        vencidas: overdueCounts.get(agent.id) ?? 0,
       }))
       .filter((agent: { asignadas: number }) => agent.asignadas > 0)
       .sort(
@@ -963,9 +1091,45 @@ export class ComplaintsService {
         ) => b.asignadas - a.asignadas || a.name.localeCompare(b.name),
       );
 
+    const citizenEntries = (
+      citizenGroups as Array<{
+        createdById: string;
+        _count: { _all: number };
+      }>
+    )
+      .map((group) => ({
+        id: group.createdById,
+        count: group._count._all,
+      }))
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+      .slice(0, 5);
+    const citizenIds = citizenEntries.map((entry) => entry.id);
+    const citizens =
+      citizenIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: citizenIds } },
+            select: { id: true, name: true, lastname: true },
+          })
+        : [];
+    const citizenNames = new Map<string, { name: string; lastname: string }>(
+      citizens.map(
+        (citizen: { id: string; name: string; lastname: string }) => [
+          citizen.id,
+          { name: citizen.name, lastname: citizen.lastname },
+        ],
+      ),
+    );
+    const topCiudadanos = citizenEntries.map((entry) => ({
+      id: entry.id,
+      name: citizenNames.get(entry.id)?.name ?? '',
+      lastname: citizenNames.get(entry.id)?.lastname ?? '',
+      count: entry.count,
+    }));
+
     const dayCounts = new Map<string, number>();
     const series: Array<{ date: string; count: number }> = [];
-    for (let i = 13; i >= 0; i -= 1) {
+    for (let i = days - 1; i >= 0; i -= 1) {
       const day = new Date(todayStart.getTime() - i * DAY_MS);
       const key = dateKey(day);
       dayCounts.set(key, 0);
@@ -988,14 +1152,359 @@ export class ComplaintsService {
         EN_PROCESO: enProceso,
         REALIZADO: realizado,
       },
+      porPrioridad,
       porTipo,
       promedioResolucionHoras,
       promedioCalificacion,
       totalCalificadas: ratings.length,
       reabiertas,
+      vencidas,
+      sinAsignar: {
+        total: sinAsignarTotal,
+        masAntiguas: oldestUnassigned.map(
+          (row: {
+            id: string;
+            description: string;
+            priority?: Priority;
+            dueAt?: Date | null;
+            createdAt: Date;
+          }) => ({
+            id: row.id,
+            description: row.description,
+            priority: row.priority ?? 'MEDIA',
+            dueAt: row.dueAt ?? null,
+            createdAt: row.createdAt,
+          }),
+        ),
+      },
+      topCiudadanos,
       porAgente,
       serieUltimos14Dias: series,
     };
+  }
+
+  async exportAnalyticsCsv(
+    query: AnalyticsQueryDto = {},
+  ): Promise<{ filename: string; content: string }> {
+    const analytics = await this.analytics(query);
+    const rows: unknown[][] = [
+      ['clave', 'valor'],
+      ['total', analytics.total],
+      ['pendientes', analytics.porEstado.PENDIENTE],
+      ['en_proceso', analytics.porEstado.EN_PROCESO],
+      ['realizado', analytics.porEstado.REALIZADO],
+      ['reabiertas', analytics.reabiertas],
+      ['vencidas', analytics.vencidas],
+      ['sin_asignar', analytics.sinAsignar.total],
+      ['promedio_resolucion_horas', analytics.promedioResolucionHoras ?? ''],
+      ['promedio_calificacion', analytics.promedioCalificacion ?? ''],
+      ['total_calificadas', analytics.totalCalificadas],
+      [],
+      ['Por tipo'],
+      ['id', 'nombre', 'total'],
+      ...analytics.porTipo.map((item) => [item.id, item.name, item.count]),
+      [],
+      ['Por agente'],
+      ['id', 'nombre', 'apellido', 'asignadas', 'resueltas', 'vencidas'],
+      ...analytics.porAgente.map((agent) => [
+        agent.id,
+        agent.name,
+        agent.lastname,
+        agent.asignadas,
+        agent.resueltas,
+        agent.vencidas,
+      ]),
+      [],
+      ['Por prioridad'],
+      ['prioridad', 'total'],
+      ['BAJA', analytics.porPrioridad.BAJA],
+      ['MEDIA', analytics.porPrioridad.MEDIA],
+      ['ALTA', analytics.porPrioridad.ALTA],
+    ];
+    return {
+      filename: `analitica-${dateStamp(new Date())}.csv`,
+      content: csvDocument(rows),
+    };
+  }
+
+  private buildAnalyticsWhere(
+    query: AnalyticsQueryDto,
+  ): Prisma.ComplaintWhereInput {
+    const where: Prisma.ComplaintWhereInput = { deletedAt: null };
+    const fromDate =
+      query.from !== undefined ? new Date(query.from) : undefined;
+    const toDate = query.to !== undefined ? new Date(query.to) : undefined;
+    if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
+      throw new AppException(
+        INVALID_DATE_RANGE_MESSAGE,
+        HttpStatus.BAD_REQUEST,
+        { code: ErrorCode.VALIDATION_ERROR },
+      );
+    }
+    if (fromDate || toDate) {
+      const createdAt: Prisma.DateTimeFilter = {};
+      if (fromDate) createdAt.gte = fromDate;
+      if (toDate) createdAt.lte = toDate;
+      where.createdAt = createdAt;
+    }
+    return where;
+  }
+
+  async edit(
+    id: string,
+    dto: UpdateComplaintDto,
+    actor: AuthenticatedUser,
+  ): Promise<ComplaintDetail> {
+    if (
+      dto.description === undefined &&
+      dto.typeId === undefined &&
+      dto.priority === undefined
+    ) {
+      throw new AppException(EDIT_EMPTY_MESSAGE, HttpStatus.BAD_REQUEST, {
+        code: ErrorCode.VALIDATION_ERROR,
+      });
+    }
+
+    const complaint = await this.loadComplaint(id);
+    const data: Prisma.ComplaintUncheckedUpdateInput = {};
+
+    if (dto.description !== undefined) data.description = dto.description;
+    if (dto.typeId !== undefined) {
+      const complaintType = await this.prisma.complaintType.findFirst({
+        where: { id: dto.typeId, active: true },
+      });
+      if (!complaintType) {
+        throw new AppException(TYPE_INACTIVE_MESSAGE, HttpStatus.BAD_REQUEST, {
+          code: ErrorCode.VALIDATION_ERROR,
+        });
+      }
+      data.typeId = dto.typeId;
+    }
+
+    let priorityChanged = false;
+    let newDueAt: Date | null = null;
+    const previousPriority = complaint.priority ?? 'MEDIA';
+    if (dto.priority !== undefined) {
+      data.priority = dto.priority;
+      if (dto.priority !== previousPriority) {
+        priorityChanged = true;
+        newDueAt = computeDueAt(dto.priority, new Date());
+        data.dueAt = newDueAt;
+      }
+    }
+
+    await this.prisma.complaint.update({ where: { id }, data });
+    const auditDetails: Record<string, unknown> = {
+      fields: Object.keys(data),
+    };
+    if (priorityChanged) {
+      auditDetails.fromPriority = previousPriority;
+      auditDetails.toPriority = dto.priority;
+    }
+    await this.audit.log({
+      actorId: actor.id,
+      action: 'complaint.edit',
+      entityType: 'Complaint',
+      entityId: id,
+      details: auditDetails,
+    });
+    const changes: {
+      complaintId: string;
+      priority?: Priority;
+      dueAt?: Date | null;
+    } = { complaintId: id };
+    if (priorityChanged && dto.priority !== undefined) {
+      changes.priority = dto.priority;
+      changes.dueAt = newDueAt;
+    }
+    this.emitComplaintUpdated(
+      [complaint.createdById, complaint.assignedToId],
+      changes,
+    );
+
+    return this.findOne(id, actor);
+  }
+
+  async duplicate(
+    id: string,
+    dto: DuplicateComplaintDto,
+    actor: AuthenticatedUser,
+  ): Promise<ComplaintDetail> {
+    const complaint = await this.loadComplaint(id);
+    if (dto.duplicateOfId === id) {
+      throw new AppException(DUPLICATE_SELF_MESSAGE, HttpStatus.BAD_REQUEST, {
+        code: ErrorCode.VALIDATION_ERROR,
+      });
+    }
+    if (complaint.duplicateOfId) {
+      throw new AppException(ALREADY_DUPLICATE_MESSAGE, HttpStatus.CONFLICT, {
+        code: ErrorCode.CONFLICT,
+      });
+    }
+    const target = await this.prisma.complaint.findFirst({
+      where: { id: dto.duplicateOfId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!target) {
+      throw new AppException(
+        COMPLAINT_NOT_FOUND_MESSAGE,
+        HttpStatus.NOT_FOUND,
+        { code: ErrorCode.NOT_FOUND },
+      );
+    }
+
+    await this.prisma.complaint.update({
+      where: { id },
+      data: {
+        duplicateOfId: dto.duplicateOfId,
+        status: 'REALIZADO',
+        resolvedAt: new Date(),
+      },
+    });
+    await this.audit.log({
+      actorId: actor.id,
+      action: 'complaint.duplicate',
+      entityType: 'Complaint',
+      entityId: id,
+      details: { duplicateOfId: dto.duplicateOfId },
+    });
+    await this.notifications.create({
+      userId: complaint.createdById,
+      complaintId: id,
+      message: NOTIFICATION_MESSAGES.duplicated,
+    });
+    this.emitComplaintUpdated([complaint.createdById, complaint.assignedToId], {
+      complaintId: id,
+      status: 'REALIZADO',
+      duplicateOfId: dto.duplicateOfId,
+    });
+
+    return this.findOne(id, actor);
+  }
+
+  async bulkAssign(
+    dto: BulkAssignComplaintsDto,
+    actor: AuthenticatedUser,
+  ): Promise<{ updated: number; skipped: number }> {
+    const target = await this.prisma.user.findUnique({
+      where: { id: dto.assignedToId },
+    });
+    if (
+      !target ||
+      target.role !== 'SE' ||
+      !target.isActive ||
+      target.deletedAt !== null
+    ) {
+      throw new AppException(INVALID_ASSIGNEE_MESSAGE, HttpStatus.BAD_REQUEST, {
+        code: ErrorCode.VALIDATION_ERROR,
+      });
+    }
+
+    const ids = Array.from(new Set(dto.ids));
+    const complaints = await this.prisma.complaint.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: complaintBulkSelect,
+    });
+    let updated = 0;
+    for (const complaint of complaints) {
+      if (
+        complaint.status === 'REALIZADO' ||
+        complaint.assignedToId === dto.assignedToId
+      ) {
+        continue;
+      }
+      await this.prisma.complaint.update({
+        where: { id: complaint.id },
+        data: { assignedToId: dto.assignedToId },
+      });
+      await this.notifications.create({
+        userId: dto.assignedToId,
+        complaintId: complaint.id,
+        message: NOTIFICATION_MESSAGES.assignedToSe,
+      });
+      await this.audit.log({
+        actorId: actor.id,
+        action: 'complaint.assign',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+        details: { assignedToId: dto.assignedToId },
+      });
+      this.emitComplaintUpdated(
+        [complaint.createdById, complaint.assignedToId, dto.assignedToId],
+        { complaintId: complaint.id, assignedToId: dto.assignedToId },
+      );
+      updated += 1;
+    }
+    return { updated, skipped: ids.length - updated };
+  }
+
+  async bulkUnassign(
+    dto: BulkIdsDto,
+    actor: AuthenticatedUser,
+  ): Promise<{ updated: number; skipped: number }> {
+    const ids = Array.from(new Set(dto.ids));
+    const complaints = await this.prisma.complaint.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: complaintBulkSelect,
+    });
+    let updated = 0;
+    for (const complaint of complaints) {
+      if (!complaint.assignedToId || complaint.status === 'REALIZADO') {
+        continue;
+      }
+      const previousAssigneeId = complaint.assignedToId;
+      await this.prisma.complaint.update({
+        where: { id: complaint.id },
+        data: { assignedToId: null },
+      });
+      await this.notifications.create({
+        userId: previousAssigneeId,
+        complaintId: complaint.id,
+        message: NOTIFICATION_MESSAGES.unassignedFromSe,
+      });
+      await this.audit.log({
+        actorId: actor.id,
+        action: 'complaint.unassign',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+      });
+      this.emitComplaintUpdated([complaint.createdById, previousAssigneeId], {
+        complaintId: complaint.id,
+        assignedToId: null,
+      });
+      updated += 1;
+    }
+    return { updated, skipped: ids.length - updated };
+  }
+
+  async bulkDelete(
+    dto: BulkIdsDto,
+    actor: AuthenticatedUser,
+  ): Promise<{ updated: number; skipped: number }> {
+    const ids = Array.from(new Set(dto.ids));
+    const complaints = await this.prisma.complaint.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: complaintBulkSelect,
+    });
+    let updated = 0;
+    for (const complaint of complaints) {
+      await this.prisma.complaint.update({
+        where: { id: complaint.id },
+        data: { deletedAt: new Date() },
+      });
+      await this.audit.log({
+        actorId: actor.id,
+        action: 'complaint.delete',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+      });
+      this.emitComplaintUpdated(
+        [complaint.createdById, complaint.assignedToId],
+        { complaintId: complaint.id, deleted: true },
+      );
+      updated += 1;
+    }
+    return { updated, skipped: ids.length - updated };
   }
 
   async assign(
@@ -1206,6 +1715,9 @@ export class ComplaintsService {
       status?: ComplaintStatus;
       assignedToId?: string | null;
       deleted?: boolean;
+      priority?: Priority;
+      dueAt?: Date | null;
+      duplicateOfId?: string | null;
     },
   ): void {
     this.realtime.emitToStaff('complaint.updated', changes);
@@ -1249,8 +1761,19 @@ export class ComplaintsService {
 
     if (query.status !== undefined) where.status = query.status;
     if (query.typeId !== undefined) where.typeId = query.typeId;
+    if (query.priority !== undefined) where.priority = query.priority;
+    if (query.createdById !== undefined) {
+      where.createdById = query.createdById;
+    }
     if (query.assignedToId !== undefined) {
       where.assignedToId = query.assignedToId;
+    }
+    if (query.unassigned === true) {
+      where.assignedToId = null;
+    }
+    if (query.overdue === true) {
+      where.dueAt = { lt: new Date() };
+      where.AND = [{ status: { not: 'REALIZADO' } }];
     }
     if (query.q !== undefined && query.q.trim() !== '') {
       where.description = { contains: escapeLike(query.q.trim()) };
@@ -1313,9 +1836,11 @@ export class ComplaintsService {
   private buildOrder(query: {
     sort?: string;
     order?: 'asc' | 'desc';
-  }): Prisma.ComplaintOrderByWithRelationInput {
-    const sort = query.sort === 'updatedAt' ? 'updatedAt' : 'createdAt';
+  }): Prisma.ComplaintOrderByWithRelationInput[] {
+    const allowed = ['createdAt', 'updatedAt', 'priority', 'dueAt', 'status'];
+    const sort =
+      query.sort && allowed.includes(query.sort) ? query.sort : 'createdAt';
     const order = query.order === 'asc' ? 'asc' : 'desc';
-    return { [sort]: order };
+    return [{ [sort]: order }, { id: order }];
   }
 }

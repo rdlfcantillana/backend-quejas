@@ -8,13 +8,31 @@ import {
   IsUUID,
   IsISO8601,
   IsNumber,
+  IsBoolean,
+  IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
   Min,
   Max,
   MinLength,
 } from 'class-validator';
-import { Type } from 'class-transformer';
-import { ComplaintStatus } from '../../../generated/client';
+import { Type, Transform } from 'class-transformer';
+import { ComplaintStatus, Priority } from '../../../generated/client';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+
+const COMPLAINT_SORTS = [
+  'createdAt',
+  'updatedAt',
+  'priority',
+  'dueAt',
+  'status',
+];
+
+function parseBooleanQuery({ value }: { value: unknown }): unknown {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
+}
 
 export class CreateComplaintDto {
   @IsString()
@@ -54,6 +72,24 @@ export class ListComplaintsQueryDto extends PaginationDto {
   assignedToId?: string;
 
   @IsOptional()
+  @IsUUID()
+  createdById?: string;
+
+  @IsOptional()
+  @IsEnum(Priority)
+  priority?: Priority;
+
+  @IsOptional()
+  @Transform(parseBooleanQuery)
+  @IsBoolean()
+  unassigned?: boolean;
+
+  @IsOptional()
+  @Transform(parseBooleanQuery)
+  @IsBoolean()
+  overdue?: boolean;
+
+  @IsOptional()
   @IsString()
   @MaxLength(200)
   q?: string;
@@ -67,7 +103,7 @@ export class ListComplaintsQueryDto extends PaginationDto {
   to?: string;
 
   @IsOptional()
-  @IsIn(['createdAt', 'updatedAt'])
+  @IsIn(COMPLAINT_SORTS)
   sort?: string;
 }
 
@@ -77,13 +113,39 @@ export class ListAssignedQueryDto extends PaginationDto {
   status?: ComplaintStatus;
 
   @IsOptional()
+  @IsEnum(Priority)
+  priority?: Priority;
+
+  @IsOptional()
+  @Transform(parseBooleanQuery)
+  @IsBoolean()
+  overdue?: boolean;
+
+  @IsOptional()
   @IsString()
   @MaxLength(200)
   q?: string;
 
   @IsOptional()
-  @IsIn(['createdAt', 'updatedAt'])
+  @IsIn(COMPLAINT_SORTS)
   sort?: string;
+}
+
+export class AnalyticsQueryDto {
+  @IsOptional()
+  @IsISO8601()
+  from?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  to?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  days?: number;
 }
 
 export class AssignComplaintDto {
@@ -94,6 +156,40 @@ export class AssignComplaintDto {
 export class UpdateComplaintStatusDto {
   @IsEnum(ComplaintStatus)
   status: ComplaintStatus;
+}
+
+export class UpdateComplaintDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @IsUUID()
+  typeId?: string;
+
+  @IsOptional()
+  @IsEnum(Priority)
+  priority?: Priority;
+}
+
+export class DuplicateComplaintDto {
+  @IsUUID()
+  duplicateOfId: string;
+}
+
+export class BulkIdsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids: string[];
+}
+
+export class BulkAssignComplaintsDto extends BulkIdsDto {
+  @IsUUID()
+  assignedToId: string;
 }
 
 export class CreateResponseDto {

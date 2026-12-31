@@ -15,4 +15,8 @@ export const NOTIFICATION_MESSAGES = {
   statusChanged(status: ComplaintStatus): string {
     return 'Tu queja cambió a estado ' + STATUS_LABELS[status] + '.';
   },
+  newComplaint(typeName: string): string {
+    return `Nueva queja recibida: ${typeName}.`;
+  },
+  duplicated: 'Tu queja se marcó como duplicada de otra.',
 };

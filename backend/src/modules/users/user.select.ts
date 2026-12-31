@@ -9,6 +9,7 @@ export const USER_PUBLIC_SELECT = {
   role: true,
   isActive: true,
   mustChangePassword: true,
+  lastLoginAt: true,
   lockedUntil: true,
   deletedAt: true,
   createdAt: true,
@@ -24,6 +25,7 @@ export interface UserPublic {
   role: Role;
   isActive: boolean;
   mustChangePassword: boolean;
+  lastLoginAt: Date | null;
   lockedUntil: Date | null;
   deletedAt: Date | null;
   createdAt: Date;

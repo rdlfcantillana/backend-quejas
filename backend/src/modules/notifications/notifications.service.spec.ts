@@ -205,4 +205,31 @@ describe('NotificationsService', () => {
     });
     expect(result).toEqual({ updated: 3 });
   });
+
+  it('listMine con unread=true filtra solo no leídas', async () => {
+    prisma.notification.findMany.mockResolvedValue([notificationRow()]);
+    prisma.notification.count.mockResolvedValue(1);
+
+    await service.listMine('u1', { page: 1, limit: 20, unread: true });
+
+    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'u1', read: false },
+      }),
+    );
+    expect(prisma.notification.count).toHaveBeenCalledWith({
+      where: { userId: 'u1', read: false },
+    });
+  });
+
+  it('listMine sin unread no agrega filtro read', async () => {
+    prisma.notification.findMany.mockResolvedValue([]);
+    prisma.notification.count.mockResolvedValue(0);
+
+    await service.listMine('u1', { page: 1, limit: 20 });
+
+    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'u1' } }),
+    );
+  });
 });

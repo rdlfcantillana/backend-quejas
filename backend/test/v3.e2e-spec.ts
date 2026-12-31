@@ -413,7 +413,7 @@ describe('v3 endpoints (e2e)', () => {
     expect(res.text.charCodeAt(0)).toBe(0xfeff);
     const lines = res.text.slice(1).split('\n');
     expect(lines[0]).toBe(
-      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces',
+      'id,descripcion,tipo,estado,ciudadano,ci,creada,asignada,cerrada,calificacion,reabierta_veces,prioridad,vencida',
     );
     const row = lines.find((line) => line.startsWith(complaintId));
     expect(row).toBeDefined();

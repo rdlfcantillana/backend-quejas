@@ -16,7 +16,7 @@ export class PaginationDto {
   limit?: number = 20;
 
   @IsOptional()
-  @IsIn(['createdAt', 'updatedAt'])
+  @IsIn(['createdAt', 'updatedAt', 'priority', 'dueAt', 'status'])
   sort?: string;
 
   @IsOptional()

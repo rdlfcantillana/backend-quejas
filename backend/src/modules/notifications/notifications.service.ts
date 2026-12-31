@@ -3,11 +3,7 @@ import type { Prisma } from '../../../generated/client';
 import { PrismaService } from '../../config/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
-import {
-  Paginated,
-  PaginationDto,
-  paginatedMeta,
-} from '../../common/dto/pagination.dto';
+import { Paginated, paginatedMeta } from '../../common/dto/pagination.dto';
 import { RealtimeService } from '../realtime/realtime.service';
 
 export interface NotificationItem {
@@ -16,6 +12,12 @@ export interface NotificationItem {
   read: boolean;
   complaintId: string | null;
   createdAt: Date;
+}
+
+export interface ListNotificationsQuery {
+  page?: number;
+  limit?: number;
+  unread?: boolean;
 }
 
 export interface CreateNotificationInput {
@@ -62,11 +64,12 @@ export class NotificationsService {
 
   async listMine(
     userId: string,
-    query: PaginationDto,
+    query: ListNotificationsQuery,
   ): Promise<Paginated<NotificationItem>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const where: Prisma.NotificationWhereInput = { userId };
+    if (query.unread === true) where.read = false;
 
     const [data, total] = await Promise.all([
       this.prisma.notification.findMany({

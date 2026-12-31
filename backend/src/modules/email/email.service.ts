@@ -53,6 +53,7 @@ export class EmailService {
     to: string,
     code: string,
     ttlMinutes = 10,
+    orgName?: string,
   ): Promise<boolean> {
     const body = [
       'Hola,',
@@ -62,10 +63,11 @@ export class EmailService {
       `El código caduca en ${ttlMinutes} minutos y solo puede usarse una vez.`,
       'Si no solicitaste restablecer tu contraseña, ignora este mensaje: tu cuenta sigue segura.',
       '',
-      'Línea de Quejas',
+      orgName?.trim() ? orgName.trim() : 'Línea de Quejas',
     ].join('\n');
+    const prefix = orgName?.trim() ? `[${orgName.trim()}] ` : '';
 
-    return this.send(to, 'Tu código de recuperación', body);
+    return this.send(to, `${prefix}Tu código de recuperación`, body);
   }
 
   async send(to: string, subject: string, body: string): Promise<boolean> {
