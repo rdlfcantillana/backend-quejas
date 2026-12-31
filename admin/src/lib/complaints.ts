@@ -1,4 +1,9 @@
-import type { ComplaintListParams, ComplaintStatus, Role } from '../types';
+import type {
+  ComplaintListParams,
+  ComplaintStatus,
+  Role,
+  SeWorkloadAgent,
+} from '../types';
 
 const ALL_STATUSES: ComplaintStatus[] = ['PENDIENTE', 'EN_PROCESO', 'REALIZADO'];
 
@@ -8,6 +13,10 @@ const QUERY_FIELDS: (keyof ComplaintListParams)[] = [
   'status',
   'typeId',
   'assignedToId',
+  'priority',
+  'unassigned',
+  'overdue',
+  'createdById',
   'q',
   'from',
   'to',
@@ -58,6 +67,10 @@ export function buildComplaintsQuery(params: ComplaintListParams): string {
   for (const field of QUERY_FIELDS) {
     const raw = params[field];
     if (raw === undefined || raw === null) continue;
+    if (typeof raw === 'boolean') {
+      if (raw) search.set(field, 'true');
+      continue;
+    }
     const value = field === 'q' ? String(raw).trim() : String(raw);
     if (value === '') continue;
     search.set(field, value);
@@ -113,18 +126,36 @@ export function dateRangeParams(
   return result;
 }
 
-/** Nombre local del CSV exportado: `quejas-YYYYMMDD.csv`. */
-export function exportFilename(date: Date = new Date()): string {
+function dateStamp(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  return `quejas-${year}${month}${day}.csv`;
+  return `${year}${month}${day}`;
+}
+
+/** Nombre local del CSV exportado: `quejas-YYYYMMDD.csv`. */
+export function exportFilename(date: Date = new Date()): string {
+  return `quejas-${dateStamp(date)}.csv`;
+}
+
+/** Nombre local del CSV de analítica: `analitica-YYYYMMDD.csv`. */
+export function exportAnalyticsFilename(date: Date = new Date()): string {
+  return `analitica-${dateStamp(date)}.csv`;
+}
+
+/** Nombre local del CSV de usuarios: `usuarios-YYYYMMDD.csv`. */
+export function exportUsersFilename(date: Date = new Date()): string {
+  return `usuarios-${dateStamp(date)}.csv`;
 }
 
 export const EXPORT_FILTER_FIELDS: (keyof ComplaintListParams)[] = [
   'status',
   'typeId',
   'assignedToId',
+  'priority',
+  'unassigned',
+  'overdue',
+  'createdById',
   'q',
   'from',
   'to',
@@ -138,9 +169,82 @@ export function buildExportParams(
   for (const field of EXPORT_FILTER_FIELDS) {
     const raw = params[field];
     if (raw === undefined || raw === null) continue;
+    if (typeof raw === 'boolean') {
+      if (raw) result[field] = 'true';
+      continue;
+    }
     const value = field === 'q' ? String(raw).trim() : String(raw);
     if (value === '') continue;
     result[field] = value;
   }
   return result;
+}
+
+function toDate(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Vencida = dueAt anterior a ahora y estado distinto de REALIZADO. */
+export function isOverdue(
+  dueAt: string | Date | null | undefined,
+  status: ComplaintStatus,
+  now: Date = new Date(),
+): boolean {
+  if (status === 'REALIZADO') return false;
+  const due = toDate(dueAt);
+  if (!due) return false;
+  return due.getTime() < now.getTime();
+}
+
+/** Duración legible y corta para SLA: minutos, horas o días. */
+export function formatSlaDuration(ms: number): string {
+  const safe = Number.isFinite(ms) ? Math.max(0, ms) : 0;
+  const totalMinutes = Math.floor(safe / 60_000);
+  if (totalMinutes < 1) return 'menos de 1 min';
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const totalHours = Math.floor(totalMinutes / 60);
+  if (totalHours < 24) return `${totalHours} h`;
+  const days = Math.floor(totalHours / 24);
+  return days === 1 ? '1 día' : `${days} días`;
+}
+
+/** Texto de SLA a partir de `dueAt`: Vencida hace X / Vence en X / Sin fecha. */
+export function formatSla(
+  dueAt: string | Date | null | undefined,
+  now: Date = new Date(),
+): string {
+  const due = toDate(dueAt);
+  if (!due) return 'Sin fecha';
+  const diff = due.getTime() - now.getTime();
+  if (diff >= 0) return `Vence en ${formatSlaDuration(diff)}`;
+  return `Vencida hace ${formatSlaDuration(-diff)}`;
+}
+
+export function bulkResultText(result: {
+  updated: number;
+  skipped: number;
+}): string {
+  return `${result.updated} actualizadas · ${result.skipped} omitidas`;
+}
+
+/** Agente SE activo con menor carga abierta (PENDIENTE + EN_PROCESO). */
+export function pickLeastLoadedAgent(
+  agents: Array<SeWorkloadAgent & { isActive?: boolean }>,
+): SeWorkloadAgent | null {
+  const active = agents.filter((agent) => agent.isActive !== false);
+  if (active.length === 0) return null;
+  const openLoad = (agent: SeWorkloadAgent) =>
+    (agent.counts?.PENDIENTE ?? 0) + (agent.counts?.EN_PROCESO ?? 0);
+  const sorted = [...active].sort((a, b) => {
+    const loadDiff = openLoad(a) - openLoad(b);
+    if (loadDiff !== 0) return loadDiff;
+    const nameDiff = `${a.name} ${a.lastname}`.localeCompare(
+      `${b.name} ${b.lastname}`,
+    );
+    if (nameDiff !== 0) return nameDiff;
+    return a.id.localeCompare(b.id);
+  });
+  return sorted[0] ?? null;
 }

@@ -8,6 +8,9 @@ import {
 } from '@tanstack/react-query';
 import {
   ClipboardList,
+  Download,
+  KeyRound,
+  LogOut,
   Pencil,
   RotateCcw,
   Trash2,
@@ -19,8 +22,11 @@ import {
 import { toast } from 'sonner';
 import {
   deleteUser,
+  exportUsersCsv,
+  forcePasswordChange,
   listUsers,
   restoreUser,
+  revokeUserSessions,
   updateUser,
 } from '@/api/users';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
@@ -56,7 +62,9 @@ import {
   getErrorDetails,
   getErrorMessage,
 } from '@/lib/apiError';
-import { formatDate } from '@/lib/date';
+import { exportUsersFilename } from '@/lib/complaints';
+import { formatDate, formatDateTime } from '@/lib/date';
+import { triggerBlobDownload } from '@/lib/download';
 import { fullName } from '@/lib/format';
 import { ROLE_LABELS, roleLabel } from '@/lib/labels';
 import { generateInitialPassword } from '@/lib/validation';
@@ -65,6 +73,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import type { AdminUser, Role } from '@/types';
 
 const COMPLAINTS_BY_AGENT_PATH = '/complaints?assignedToId=';
+const COMPLAINTS_BY_CITIZEN_PATH = '/complaints?createdById=';
 const SELF_HINT = 'No puedes cambiar tu propio rol ni desactivar tu cuenta.';
 
 const ROLE_FILTER_OPTIONS: { value: Role; label: string }[] = [
@@ -143,6 +152,9 @@ export function UsersPage() {
     null,
   );
   const [restoreTarget, setRestoreTarget] = useState<AdminUser | null>(null);
+  const [forceTarget, setForceTarget] = useState<AdminUser | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<AdminUser | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [deleteError, setDeleteError] = useState<ModalError | null>(null);
   const [deactivateError, setDeactivateError] = useState<ModalError | null>(
     null,
@@ -217,7 +229,41 @@ export function UsersPage() {
     },
   });
 
+  const forceMutation = useMutation({
+    mutationFn: (id: string) =>
+      forcePasswordChange(id, { silentError: true }),
+    onSuccess: () => {
+      toast.success('Cambio de contraseña obligatorio activado');
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setForceTarget(null);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => revokeUserSessions(id, { silentError: true }),
+    onSuccess: () => {
+      toast.success('Sesiones cerradas');
+      setRevokeTarget(null);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const resetPage = () => setPage(1);
+
+  const handleExportUsers = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const blob = await exportUsersCsv(filters);
+      triggerBlobDownload(blob, exportUsersFilename());
+      toast.success('Usuarios exportados');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const actionsFor = (row: AdminUser): RowAction[] => {
     const isSelf = user?.id === row.id;
@@ -229,6 +275,12 @@ export function UsersPage() {
         label: 'Restaurar',
         icon: RotateCcw,
         onSelect: () => setRestoreTarget(row),
+      });
+      actions.push({
+        id: 'citizen-complaints',
+        label: 'Ver quejas',
+        icon: ClipboardList,
+        onSelect: () => navigate(`${COMPLAINTS_BY_CITIZEN_PATH}${row.id}`),
       });
       if (row.role === 'SE') {
         actions.push({
@@ -247,6 +299,13 @@ export function UsersPage() {
       label: 'Editar',
       icon: Pencil,
       onSelect: () => setEditTarget(row),
+    });
+
+    actions.push({
+      id: 'citizen-complaints',
+      label: 'Ver quejas',
+      icon: ClipboardList,
+      onSelect: () => navigate(`${COMPLAINTS_BY_CITIZEN_PATH}${row.id}`),
     });
 
     if (isSelf) {
@@ -290,6 +349,27 @@ export function UsersPage() {
     }
 
     actions.push({
+      id: 'force-password',
+      label: 'Forzar cambio de contraseña',
+      icon: KeyRound,
+      disabled: isSelf,
+      hint: isSelf
+        ? 'No puedes forzar el cambio de contraseña de tu propia cuenta.'
+        : undefined,
+      onSelect: () => {
+        if (isSelf) return;
+        setForceTarget(row);
+      },
+    });
+
+    actions.push({
+      id: 'revoke-sessions',
+      label: 'Cerrar sesiones',
+      icon: LogOut,
+      onSelect: () => setRevokeTarget(row),
+    });
+
+    actions.push({
       id: 'delete',
       label: 'Eliminar',
       icon: Trash2,
@@ -330,6 +410,7 @@ export function UsersPage() {
               <TableHead>Correo</TableHead>
               <TableHead>Rol</TableHead>
               <TableHead>Estado</TableHead>
+              <TableHead>Último acceso</TableHead>
               <TableHead>Creado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
@@ -349,6 +430,9 @@ export function UsersPage() {
                   </TableCell>
                   <TableCell>
                     <Badge tone={state.tone}>{state.label}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {row.lastLoginAt ? formatDateTime(row.lastLoginAt) : '—'}
                   </TableCell>
                   <TableCell>{formatDate(row.createdAt)}</TableCell>
                   <TableCell className="text-right">
@@ -391,7 +475,8 @@ export function UsersPage() {
 
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
                 <p className="text-xs text-muted-foreground">
-                  Creado: {formatDate(row.createdAt)}
+                  Creado: {formatDate(row.createdAt)} · Último acceso:{' '}
+                  {row.lastLoginAt ? formatDateTime(row.lastLoginAt) : '—'}
                 </p>
                 <RowActionsMenu
                   label={`usuario ${fullName(row)}`}
@@ -421,12 +506,22 @@ export function UsersPage() {
         title="Usuarios"
         description="Gestiona las cuentas de acceso al panel administrativo."
         actions={
-          <Button
-            onClick={() => setCreateOpen(true)}
-            leftIcon={<UserPlus size={16} aria-hidden="true" />}
-          >
-            {'Nuevo empleado'}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => void handleExportUsers()}
+              isLoading={exporting}
+              leftIcon={<Download size={16} aria-hidden="true" />}
+            >
+              Exportar usuarios CSV
+            </Button>
+            <Button
+              onClick={() => setCreateOpen(true)}
+              leftIcon={<UserPlus size={16} aria-hidden="true" />}
+            >
+              {'Nuevo empleado'}
+            </Button>
+          </>
         }
       />
 
@@ -567,6 +662,38 @@ export function UsersPage() {
         onCancel={() => {
           if (restoreMutation.isPending) return;
           setRestoreTarget(null);
+        }}
+      />
+
+      <ConfirmModal
+        open={Boolean(forceTarget)}
+        title="Forzar cambio de contraseña"
+        message={`La persona ${forceTarget ? fullName(forceTarget) : ''} deberá cambiar su contraseña en su próximo inicio de sesión y se cerrarán sus sesiones activas.`}
+        confirmLabel="Forzar cambio"
+        tone="primary"
+        loading={forceMutation.isPending}
+        onConfirm={() => {
+          if (forceTarget) forceMutation.mutate(forceTarget.id);
+        }}
+        onCancel={() => {
+          if (forceMutation.isPending) return;
+          setForceTarget(null);
+        }}
+      />
+
+      <ConfirmModal
+        open={Boolean(revokeTarget)}
+        title="Cerrar sesiones"
+        message={`Se cerrarán todas las sesiones activas de ${revokeTarget ? fullName(revokeTarget) : ''}.`}
+        confirmLabel="Cerrar sesiones"
+        tone="primary"
+        loading={revokeMutation.isPending}
+        onConfirm={() => {
+          if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
+        }}
+        onCancel={() => {
+          if (revokeMutation.isPending) return;
+          setRevokeTarget(null);
         }}
       />
     </div>

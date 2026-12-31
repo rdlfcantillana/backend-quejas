@@ -3,26 +3,36 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Copy,
   ExternalLink,
   MapPin,
+  Pencil,
   Send,
   Star,
+  UserCheck,
   UserMinus,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   addComplaintResponse,
+  assignComplaint,
+  editComplaint,
   getComplaint,
   getComplaintHistory,
   getComplaintMessages,
   unassignComplaint,
   updateComplaintStatus,
 } from '@/api/complaints';
+import { listResponseTemplates } from '@/api/responseTemplates';
+import { getSeWorkload } from '@/api/users';
 import { AssignModal } from '@/components/complaints/AssignModal';
+import { DuplicateComplaintModal } from '@/components/complaints/DuplicateComplaintModal';
+import { EditComplaintModal } from '@/components/complaints/EditComplaintModal';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
+import { UpdatedAgo } from '@/components/shared/UpdatedAgo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -35,14 +45,25 @@ import {
   allowedStatusTransitions,
   canRespond,
   canUnassign,
+  formatSla,
+  isOverdue,
+  pickLeastLoadedAgent,
 } from '@/lib/complaints';
 import { formatDateTime } from '@/lib/date';
-import { fullName } from '@/lib/format';
-import { historyActionLabel, statusBadgeTone, statusLabel } from '@/lib/labels';
-import { canManageComplaints } from '@/lib/roles';
+import { fullName, truncate } from '@/lib/format';
+import {
+  PRIORITY_LABELS,
+  PRIORITY_ORDER,
+  historyActionLabel,
+  priorityBadgeTone,
+  priorityLabel,
+  statusBadgeTone,
+  statusLabel,
+} from '@/lib/labels';
+import { canManageComplaints, isAdminRole } from '@/lib/roles';
 import { z } from '@/lib/zod';
 import { useAuthStore } from '@/stores/auth.store';
-import type { ComplaintStatus } from '@/types';
+import type { ComplaintStatus, Priority } from '@/types';
 
 const responseSchema = z.object({
   response: z
@@ -83,6 +104,11 @@ export function ComplaintDetailPage() {
   const [responseText, setResponseText] = useState('');
   const [responseError, setResponseError] = useState('');
   const [responseFormError, setResponseFormError] = useState('');
+  const [priorityError, setPriorityError] = useState('');
+  const [assignError, setAssignError] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [templateId, setTemplateId] = useState('');
 
   const detailQuery = useQuery({
     queryKey: ['complaints', 'detail', id],
@@ -103,6 +129,18 @@ export function ComplaintDetailPage() {
     queryFn: () => getComplaintMessages(id as string),
     refetchInterval: 60_000,
     enabled: Boolean(id),
+  });
+
+  const templatesQuery = useQuery({
+    queryKey: ['response-templates', 'active'],
+    queryFn: () => listResponseTemplates(false),
+    enabled: Boolean(id) && (role === 'ADMIN' || role === 'SE'),
+  });
+
+  const workloadQuery = useQuery({
+    queryKey: ['users', 'se-workload'],
+    queryFn: getSeWorkload,
+    enabled: Boolean(id) && canManageComplaints(role),
   });
 
   const invalidateDetail = () => {
@@ -134,12 +172,35 @@ export function ComplaintDetailPage() {
     },
   });
 
+  const priorityMutation = useMutation({
+    mutationFn: (next: Priority) =>
+      editComplaint(complaintId, { priority: next }, { silentError: true }),
+    onSuccess: () => {
+      toast.success('Prioridad actualizada');
+      setPriorityError('');
+      invalidateDetail();
+    },
+    onError: (err) => setPriorityError(getErrorMessage(err)),
+  });
+
+  const assignLeastMutation = useMutation({
+    mutationFn: (assignedToId: string) =>
+      assignComplaint(complaintId, assignedToId, { silentError: true }),
+    onSuccess: () => {
+      toast.success('Queja asignada');
+      setAssignError('');
+      invalidateDetail();
+    },
+    onError: (err) => setAssignError(getErrorMessage(err)),
+  });
+
   const responseMutation = useMutation({
     mutationFn: (text: string) =>
       addComplaintResponse(complaintId, text, { silentError: true }),
     onSuccess: () => {
       toast.success('Respuesta enviada');
       setResponseText('');
+      setTemplateId('');
       setResponseError('');
       setResponseFormError('');
       invalidateDetail();
@@ -253,19 +314,143 @@ export function ComplaintDetailPage() {
     role,
     isAssignedSe,
   );
+  const isAdmin = isAdminRole(role);
+  const currentPriority: Priority = complaint.priority ?? 'MEDIA';
+  const overdue = isOverdue(complaint.dueAt, complaint.status);
+  const slaText = formatSla(complaint.dueAt);
+  const isFinalized = complaint.status === 'REALIZADO';
+  const leastLoaded = pickLeastLoadedAgent(workloadQuery.data ?? []);
+  const leastLoadedOpen = leastLoaded
+    ? leastLoaded.counts.PENDIENTE + leastLoaded.counts.EN_PROCESO
+    : 0;
+  const alreadyLeastLoaded = Boolean(
+    leastLoaded && complaint.assignedTo?.id === leastLoaded.id,
+  );
+  const templates = templatesQuery.data ?? [];
+  const selectedTemplate = templates.find((item) => item.id === templateId);
+
+  const handleInsertTemplate = () => {
+    if (!selectedTemplate) return;
+    const current = responseText.trimEnd();
+    const next = current
+      ? `${current}\n\n${selectedTemplate.body}`
+      : selectedTemplate.body;
+    if (next.length > 2000) {
+      setResponseFormError('La respuesta no puede superar 2000 caracteres');
+      return;
+    }
+    setResponseText(next);
+    setResponseError('');
+    setResponseFormError('');
+  };
 
   return (
     <div>
       {backLink}
-      <PageHeader title="Detalle de la queja" />
+      <PageHeader
+        title="Detalle de la queja"
+        actions={
+          isAdmin ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                leftIcon={<Pencil size={15} aria-hidden="true" />}
+              >
+                Editar queja
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDuplicateOpen(true)}
+                disabled={Boolean(complaint.duplicateOfId)}
+                title={
+                  complaint.duplicateOfId
+                    ? 'La queja ya fue marcada como duplicada'
+                    : undefined
+                }
+                leftIcon={<Copy size={15} aria-hidden="true" />}
+              >
+                Marcar como duplicada
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <Card className="p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={statusBadgeTone(complaint.status)}>
             {statusLabel(complaint.status)}
           </Badge>
+          <Badge tone={priorityBadgeTone(currentPriority)}>
+            {priorityLabel(currentPriority)}
+          </Badge>
+          <Badge
+            tone={
+              overdue ? 'danger' : complaint.dueAt ? 'info' : 'neutral'
+            }
+          >
+            {slaText}
+          </Badge>
           <Badge tone="neutral">{complaint.type.name}</Badge>
+          <UpdatedAgo
+            timestamp={detailQuery.dataUpdatedAt}
+            className="sm:ml-auto"
+          />
         </div>
+
+        {complaint.duplicateOf && (
+          <p className="mt-3 text-sm">
+            <Link
+              to={`/complaints/${complaint.duplicateOf.id}`}
+              className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Duplicada de:{' '}
+              {truncate(complaint.duplicateOf.description, 100)}
+            </Link>
+          </p>
+        )}
+
+        {canManage && (
+          <div className="mt-4 border-t border-border pt-4">
+            <div className="flex flex-col gap-1.5 sm:max-w-xs">
+              <label
+                htmlFor="complaint-priority"
+                className="text-label-caps uppercase text-muted-foreground"
+              >
+                Prioridad
+              </label>
+              <Select
+                id="complaint-priority"
+                aria-label="Prioridad"
+                value={currentPriority}
+                disabled={priorityMutation.isPending}
+                onChange={(event) => {
+                  const next = event.target.value as Priority;
+                  if (next === currentPriority) return;
+                  setPriorityError('');
+                  priorityMutation.mutate(next);
+                }}
+              >
+                {PRIORITY_ORDER.map((value) => (
+                  <option key={value} value={value}>
+                    {PRIORITY_LABELS[value]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {priorityError && (
+              <p
+                role="alert"
+                className="mt-2 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
+              >
+                {priorityError}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
           <p>
@@ -416,6 +601,82 @@ export function ComplaintDetailPage() {
               </Button>
             )}
           </div>
+
+          <div className="mt-4 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (!leastLoaded || assignLeastMutation.isPending) return;
+                  setAssignError('');
+                  assignLeastMutation.mutate(leastLoaded.id);
+                }}
+                isLoading={assignLeastMutation.isPending}
+                disabled={
+                  !leastLoaded ||
+                  workloadQuery.isLoading ||
+                  workloadQuery.isError ||
+                  isFinalized ||
+                  alreadyLeastLoaded
+                }
+                leftIcon={<UserCheck size={15} aria-hidden="true" />}
+              >
+                Asignar al de menor carga
+              </Button>
+              {leastLoaded && (
+                <span className="text-xs text-muted-foreground">
+                  {fullName(leastLoaded)} · {leastLoadedOpen} abierta(s)
+                </span>
+              )}
+            </div>
+            {workloadQuery.isLoading && (
+              <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+                Calculando carga…
+              </p>
+            )}
+            {workloadQuery.isError && (
+              <div
+                role="alert"
+                className="mt-2 flex flex-wrap items-center gap-2 text-sm text-destructive"
+              >
+                <span>No se pudo calcular la carga de los agentes.</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void workloadQuery.refetch()}
+                >
+                  Reintentar
+                </Button>
+              </div>
+            )}
+            {!workloadQuery.isLoading &&
+              !workloadQuery.isError &&
+              !leastLoaded && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  No hay agentes SE activos.
+                </p>
+              )}
+            {alreadyLeastLoaded && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Ya está asignada al agente de menor carga.
+              </p>
+            )}
+            {isFinalized && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                La queja está finalizada; no se puede reasignar.
+              </p>
+            )}
+            {assignError && (
+              <p
+                role="alert"
+                className="mt-2 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm font-medium text-destructive-strong"
+              >
+                {assignError}
+              </p>
+            )}
+          </div>
         </Card>
       )}
 
@@ -518,6 +779,67 @@ export function ComplaintDetailPage() {
             noValidate
             className="mt-5 border-t border-border pt-4"
           >
+            <div className="mb-4">
+              <label
+                htmlFor="response-template"
+                className="mb-1.5 block text-sm font-medium text-foreground"
+              >
+                Plantilla
+              </label>
+              {templatesQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  Cargando plantillas…
+                </p>
+              ) : templatesQuery.isError ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-2 text-sm text-destructive"
+                >
+                  <span>No se pudieron cargar las plantillas.</span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void templatesQuery.refetch()}
+                  >
+                    Reintentar
+                  </Button>
+                </div>
+              ) : templates.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No hay plantillas de respuesta activas.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Select
+                    id="response-template"
+                    aria-label="Plantilla de respuesta"
+                    value={templateId}
+                    onChange={(event) => {
+                      setTemplateId(event.target.value);
+                      setResponseFormError('');
+                    }}
+                    className="sm:flex-1"
+                  >
+                    <option value="">Selecciona una plantilla</option>
+                    {templates.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.title}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleInsertTemplate}
+                    disabled={!selectedTemplate}
+                  >
+                    Insertar
+                  </Button>
+                </div>
+              )}
+            </div>
             <FormField
               label="Respuesta"
               required
@@ -690,6 +1012,23 @@ export function ComplaintDetailPage() {
               unassignMutation.mutate(complaint.id);
             }}
             onCancel={() => setUnassignOpen(false)}
+          />
+        </>
+      )}
+
+      {isAdmin && (
+        <>
+          <EditComplaintModal
+            open={editOpen}
+            complaint={complaint}
+            onClose={() => setEditOpen(false)}
+            onSaved={() => setEditOpen(false)}
+          />
+          <DuplicateComplaintModal
+            open={duplicateOpen}
+            complaintId={complaint.id}
+            onClose={() => setDuplicateOpen(false)}
+            onDuplicated={() => setDuplicateOpen(false)}
           />
         </>
       )}

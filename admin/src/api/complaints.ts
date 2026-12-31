@@ -2,6 +2,7 @@ import apiClient from '@/api/client';
 import { buildComplaintsQuery, buildExportParams } from '@/lib/complaints';
 import type {
   ApiResponse,
+  BulkResult,
   ComplaintAnalytics,
   ComplaintDetail,
   ComplaintHistoryItem,
@@ -12,6 +13,7 @@ import type {
   ComplaintStatus,
   ComplaintType,
   PaginatedMeta,
+  Priority,
 } from '@/types';
 
 export interface ComplaintListResult {
@@ -21,7 +23,7 @@ export interface ComplaintListResult {
 
 type AssignedListParams = Pick<
   ComplaintListParams,
-  'page' | 'limit' | 'status' | 'q' | 'sort' | 'order'
+  'page' | 'limit' | 'status' | 'priority' | 'overdue' | 'q' | 'sort' | 'order'
 >;
 
 function paginatedResult(
@@ -179,11 +181,117 @@ export async function getComplaintMessages(
   return res.data.data ?? [];
 }
 
-export async function getComplaintAnalytics(): Promise<ComplaintAnalytics> {
+export interface AnalyticsParams {
+  from?: string;
+  to?: string;
+}
+
+function analyticsQuery(params: AnalyticsParams = {}): string {
+  const search = new URLSearchParams();
+  if (params.from) search.set('from', params.from);
+  if (params.to) search.set('to', params.to);
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
+export async function getComplaintAnalytics(
+  params: AnalyticsParams = {},
+): Promise<ComplaintAnalytics> {
   const res = await apiClient.get<ApiResponse<ComplaintAnalytics>>(
-    '/complaints/analytics',
+    `/complaints/analytics${analyticsQuery(params)}`,
   );
   return res.data.data as ComplaintAnalytics;
+}
+
+export async function exportAnalyticsCsv(
+  params: AnalyticsParams = {},
+): Promise<Blob> {
+  const res = await apiClient.get<Blob>(
+    `/complaints/analytics/export${analyticsQuery(params)}`,
+    {
+      responseType: 'blob',
+      silentError: true,
+    },
+  );
+  return res.data;
+}
+
+export interface UpdateComplaintInput {
+  description?: string;
+  typeId?: string;
+  priority?: Priority;
+}
+
+export async function editComplaint(
+  id: string,
+  input: UpdateComplaintInput,
+  options?: { silentError?: boolean },
+): Promise<ComplaintDetail> {
+  const res = await apiClient.patch<ApiResponse<ComplaintDetail>>(
+    `/complaints/${id}`,
+    input,
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return res.data.data as ComplaintDetail;
+}
+
+export async function duplicateComplaint(
+  id: string,
+  duplicateOfId: string,
+  options?: { silentError?: boolean },
+): Promise<ComplaintDetail> {
+  const res = await apiClient.post<ApiResponse<ComplaintDetail>>(
+    `/complaints/${id}/duplicate`,
+    { duplicateOfId },
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return res.data.data as ComplaintDetail;
+}
+
+export async function bulkAssignComplaints(
+  ids: string[],
+  assignedToId: string,
+  options?: { silentError?: boolean },
+): Promise<BulkResult> {
+  const res = await apiClient.post<ApiResponse<BulkResult>>(
+    '/complaints/bulk-assign',
+    { ids, assignedToId },
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return {
+    updated: res.data.data?.updated ?? 0,
+    skipped: res.data.data?.skipped ?? 0,
+  };
+}
+
+export async function bulkUnassignComplaints(
+  ids: string[],
+  options?: { silentError?: boolean },
+): Promise<BulkResult> {
+  const res = await apiClient.post<ApiResponse<BulkResult>>(
+    '/complaints/bulk-unassign',
+    { ids },
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return {
+    updated: res.data.data?.updated ?? 0,
+    skipped: res.data.data?.skipped ?? 0,
+  };
+}
+
+export async function bulkDeleteComplaints(
+  ids: string[],
+  options?: { silentError?: boolean },
+): Promise<BulkResult> {
+  const res = await apiClient.post<ApiResponse<BulkResult>>(
+    '/complaints/bulk-delete',
+    { ids },
+    options?.silentError ? { silentError: true } : undefined,
+  );
+  return {
+    updated: res.data.data?.updated ?? 0,
+    skipped: res.data.data?.skipped ?? 0,
+  };
 }
 
 export async function exportComplaintsCsv(

@@ -12,6 +12,7 @@ import { Toaster } from 'sonner';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LoginPage } from '@/pages/login/LoginPage';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { RouteFallback } from '@/components/shared/RouteFallback';
 import { homePathForRole } from '@/lib/roles';
 import { bootstrapSession, startSessionKeepAlive } from '@/lib/session';
@@ -49,6 +50,28 @@ const ComplaintTypesPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('@/pages/profile/ProfilePage').then((m) => ({
     default: m.ProfilePage,
+  })),
+);
+
+const NotificationsPage = lazy(() =>
+  import('@/pages/notifications/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
+
+const ResponseTemplatesPage = lazy(() =>
+  import('@/pages/templates/ResponseTemplatesPage').then((m) => ({
+    default: m.ResponseTemplatesPage,
+  })),
+);
+
+const AuditPage = lazy(() =>
+  import('@/pages/audit/AuditPage').then((m) => ({ default: m.AuditPage })),
+);
+
+const SettingsPage = lazy(() =>
+  import('@/pages/settings/SettingsPage').then((m) => ({
+    default: m.SettingsPage,
   })),
 );
 
@@ -138,8 +161,9 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <SessionRedirect />
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
+        <ErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
             <Route path='/login' element={<LoginPage />} />
             <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
               <Route path='/dashboard' element={<DashboardPage />} />
@@ -184,11 +208,37 @@ export default function App() {
                 }
               />
               <Route path='/profile' element={<ProfilePage />} />
+              <Route path='/notifications' element={<NotificationsPage />} />
+              <Route
+                path='/response-templates'
+                element={
+                  <ProtectedRoute roles={['ADMIN']}>
+                    <ResponseTemplatesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/audit'
+                element={
+                  <ProtectedRoute roles={['ADMIN']}>
+                    <AuditPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/settings'
+                element={
+                  <ProtectedRoute roles={['ADMIN']}>
+                    <SettingsPage />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
             <Route path='/' element={<HomeRedirect />} />
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   );

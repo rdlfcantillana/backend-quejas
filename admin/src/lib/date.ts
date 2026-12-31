@@ -34,3 +34,21 @@ export function toDateInputValue(iso?: string | null): string {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/** Etiqueta relativa para `UpdatedAgo`: "Actualizado hace X". */
+export function formatUpdatedAgo(
+  timestamp?: number | null,
+  now: number = Date.now(),
+): string {
+  if (!timestamp || !Number.isFinite(timestamp)) return '';
+  const diff = Math.max(0, now - timestamp);
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return 'Actualizado hace menos de 1 min';
+  if (minutes < 60) return `Actualizado hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Actualizado hace ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1
+    ? 'Actualizado hace 1 día'
+    : `Actualizado hace ${days} días`;
+}

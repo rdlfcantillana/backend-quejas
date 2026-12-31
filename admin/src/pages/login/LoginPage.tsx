@@ -17,6 +17,7 @@ import { FormField } from '@/components/ui/FormField';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { getErrorMessage, getFieldErrors } from '@/lib/apiError';
+import { useOrgName } from '@/hooks/useOrgName';
 import { homePathForRole } from '@/lib/roles';
 import { z } from '@/lib/zod';
 import { useAuthStore } from '@/stores/auth.store';
@@ -36,6 +37,7 @@ const HIGHLIGHTS = [
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const orgName = useOrgName();
   const setAuth = useAuthStore((state) => state.setAuth);
   const [formError, setFormError] = useState('');
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -51,8 +53,8 @@ export function LoginPage() {
   });
 
   useEffect(() => {
-    document.title = 'Inicia sesión — Línea de Quejas';
-  }, []);
+    document.title = `Inicia sesión — ${orgName}`;
+  }, [orgName]);
 
   const onSubmit = async (values: LoginForm) => {
     setFormError('');
@@ -97,7 +99,7 @@ export function LoginPage() {
           </span>
           <span>
             <span className="block font-display text-2xl font-extrabold leading-none tracking-tight">
-              Línea de Quejas
+              {orgName}
             </span>
             <span className="mt-1.5 block text-sm text-primary-foreground/80 dark:text-primary-soft-foreground/80">
               Panel administrativo
@@ -141,7 +143,7 @@ export function LoginPage() {
               <Megaphone size={18} aria-hidden="true" />
             </span>
             <span className="font-display text-lg font-bold leading-none tracking-tight text-foreground">
-              Línea de Quejas
+              {orgName}
             </span>
           </div>
           <p className="hidden text-label-caps uppercase tracking-[0.14em] text-muted-foreground lg:block">
@@ -160,7 +162,7 @@ export function LoginPage() {
               Inicia sesión
             </h1>
             <p className="mt-2.5 max-w-md text-body-md text-muted-foreground">
-              Panel administrativo de Línea de Quejas
+              Panel administrativo de {orgName}
             </p>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-5">

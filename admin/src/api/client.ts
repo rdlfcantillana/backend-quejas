@@ -15,6 +15,8 @@ declare module 'axios' {
      * mensaje del API junto al control (validación por campo).
      */
     silentError?: boolean;
+    /** Evita intentar refresh en 401 (lecturas públicas/branding sin sesión). */
+    skipAuthRefresh?: boolean;
   }
 }
 
@@ -81,6 +83,7 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
+      !originalRequest.skipAuthRefresh &&
       !AUTH_NO_REFRESH.test(url)
     ) {
       originalRequest._retry = true;

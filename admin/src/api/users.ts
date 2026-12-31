@@ -107,3 +107,44 @@ export async function getSeWorkload(): Promise<SeWorkloadAgent[]> {
   const res = await apiClient.get<ApiResponse<SeWorkloadAgent[]>>('/users/se/workload');
   return res.data.data ?? [];
 }
+
+export async function revokeUserSessions(
+  id: string,
+  options?: { silentError?: boolean },
+): Promise<void> {
+  await apiClient.post<ApiResponse<void>>(
+    `/users/${id}/revoke-sessions`,
+    undefined,
+    options?.silentError ? { silentError: true } : undefined,
+  );
+}
+
+export async function forcePasswordChange(
+  id: string,
+  options?: { silentError?: boolean },
+): Promise<void> {
+  await apiClient.post<ApiResponse<void>>(
+    `/users/${id}/force-password-change`,
+    undefined,
+    options?.silentError ? { silentError: true } : undefined,
+  );
+}
+
+export async function exportUsersCsv(
+  params: UserFilterParams = {},
+): Promise<Blob> {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(userListParams(params))) {
+    if (key === 'page' || key === 'limit') continue;
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  const res = await apiClient.get<Blob>(
+    `/users/export${query ? `?${query}` : ''}`,
+    {
+      responseType: 'blob',
+      silentError: true,
+    },
+  );
+  return res.data;
+}

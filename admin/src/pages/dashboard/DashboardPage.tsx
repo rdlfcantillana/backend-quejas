@@ -1,23 +1,30 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
+  Flag,
   Inbox,
   RotateCcw,
   Star,
   TriangleAlert,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
+  exportAnalyticsCsv,
   getComplaintAnalytics,
   getComplaintStats,
   listAssignedComplaints,
   listComplaints,
 } from '@/api/complaints';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatCard } from '@/components/ui/StatCard';
 import {
   Table,
@@ -31,25 +38,59 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
 import {
+  ANALYTICS_RANGE_OPTIONS,
+  analyticsRangeParams,
   barPercent,
   formatAverageRating,
   formatResolutionHours,
   shortDateLabel,
+  type AnalyticsRange,
 } from '@/lib/analytics';
+import { getErrorMessage } from '@/lib/apiError';
+import { exportAnalyticsFilename, isOverdue } from '@/lib/complaints';
 import { formatDate } from '@/lib/date';
-import { fullName } from '@/lib/format';
-import { statusBadgeTone, statusLabel } from '@/lib/labels';
+import { triggerBlobDownload } from '@/lib/download';
+import { fullName, truncate } from '@/lib/format';
+import {
+  PRIORITY_ORDER,
+  priorityBadgeTone,
+  priorityLabel,
+  statusBadgeTone,
+  statusLabel,
+} from '@/lib/labels';
 import { canManageComplaints } from '@/lib/roles';
 import { useAuthStore } from '@/stores/auth.store';
-import type { ComplaintAnalytics } from '@/types';
+import type { ComplaintAnalytics, Priority } from '@/types';
+
+const PRIORITY_BAR_CLASS: Record<Priority, string> = {
+  ALTA: 'bg-destructive',
+  MEDIA: 'bg-warning',
+  BAJA: 'bg-muted-foreground',
+};
 
 function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
   const maxTipo = Math.max(1, ...data.porTipo.map((item) => item.count));
+  const maxPrioridad = Math.max(
+    1,
+    ...PRIORITY_ORDER.map((priority) => data.porPrioridad?.[priority] ?? 0),
+  );
   const maxSerie = Math.max(1, ...data.serieUltimos14Dias.map((item) => item.count));
 
   return (
     <section aria-label="Analítica" className="min-w-0">
-      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          label="Vencidas"
+          value={data.vencidas}
+          icon={TriangleAlert}
+          tone="rose"
+        />
+        <StatCard
+          label="Prioridad alta"
+          value={data.porPrioridad?.ALTA ?? 0}
+          icon={Flag}
+          tone="amber"
+        />
         <StatCard
           label="Promedio de resolución"
           value={formatResolutionHours(data.promedioResolucionHoras)}
@@ -103,32 +144,143 @@ function AnalyticsSection({ data }: { data: ComplaintAnalytics }) {
         </Card>
 
         <Card className="min-w-0 p-4 sm:p-6">
-          <h3 className="font-display text-headline-sm text-foreground">Quejas por agente</h3>
-          {data.porAgente.length === 0 ? (
+          <h3 className="font-display text-headline-sm text-foreground">
+            Quejas por prioridad
+          </h3>
+          <ul className="mt-4 space-y-3">
+            {PRIORITY_ORDER.map((priority) => {
+              const count = data.porPrioridad?.[priority] ?? 0;
+              return (
+                <li key={priority}>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <Badge tone={priorityBadgeTone(priority)}>
+                      {priorityLabel(priority)}
+                    </Badge>
+                    <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                      {count}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className={`h-2 rounded-full ${PRIORITY_BAR_CLASS[priority]}`}
+                      style={{ width: `${barPercent(count, maxPrioridad)}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </div>
+
+      <Card className="mt-4 min-w-0 p-4 sm:p-6">
+        <h3 className="font-display text-headline-sm text-foreground">Quejas por agente</h3>
+        {data.porAgente.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Ningún agente tiene quejas asignadas.
+          </p>
+        ) : (
+          <div className="mt-4 min-w-0 max-w-full">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Agente</TableHead>
+                  <TableHead className="text-right">Asignadas</TableHead>
+                  <TableHead className="text-right">Resueltas</TableHead>
+                  <TableHead className="text-right">Vencidas</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.porAgente.map((agent) => (
+                  <TableRow key={agent.id}>
+                    <TableCell>{fullName(agent)}</TableCell>
+                    <TableCell className="text-right">{agent.asignadas}</TableCell>
+                    <TableCell className="text-right">{agent.resueltas}</TableCell>
+                    <TableCell className="text-right">{agent.vencidas ?? 0}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </Card>
+
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="min-w-0 p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className="font-display text-headline-sm text-foreground">
+              Sin asignar más antiguas
+            </h3>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {data.sinAsignar?.total ?? 0} sin asignar
+            </span>
+          </div>
+          {(data.sinAsignar?.masAntiguas ?? []).length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              Ningún agente tiene quejas asignadas.
+              No hay quejas sin asignar.
             </p>
           ) : (
-            <div className="mt-4 min-w-0 max-w-full">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Agente</TableHead>
-                    <TableHead className="text-right">Asignadas</TableHead>
-                    <TableHead className="text-right">Resueltas</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.porAgente.map((agent) => (
-                    <TableRow key={agent.id}>
-                      <TableCell>{fullName(agent)}</TableCell>
-                      <TableCell className="text-right">{agent.asignadas}</TableCell>
-                      <TableCell className="text-right">{agent.resueltas}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <ul className="mt-3 divide-y divide-border">
+              {(data.sinAsignar?.masAntiguas ?? []).map((item) => {
+                const overdue = isOverdue(item.dueAt, 'PENDIENTE');
+                return (
+                  <li key={item.id}>
+                    <Link
+                      to={`/complaints/${item.id}`}
+                      className="flex flex-col gap-2 rounded-md py-3 transition-colors hover:bg-surface-container-low/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <span className="min-w-0">
+                        <span className="block break-words text-sm font-medium text-foreground">
+                          {truncate(item.description, 80)}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {formatDate(item.createdAt)} · Vence:{' '}
+                          {item.dueAt ? formatDate(item.dueAt) : '—'}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <Badge tone={priorityBadgeTone(item.priority)}>
+                          {priorityLabel(item.priority)}
+                        </Badge>
+                        {overdue && <Badge tone="danger">Vencida</Badge>}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="min-w-0 p-4 sm:p-6">
+          <h3 className="font-display text-headline-sm text-foreground">
+            Top ciudadanos
+          </h3>
+          {(data.topCiudadanos ?? []).length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Sin quejas registradas.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {(data.topCiudadanos ?? []).map((citizen) => (
+                <li key={citizen.id}>
+                  <Link
+                    to={`/complaints?createdById=${citizen.id}`}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-md py-2 transition-colors hover:bg-surface-container-low/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                  >
+                    <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                      {fullName(citizen)}
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+                      {citizen.count} queja(s)
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
       </div>
@@ -183,6 +335,8 @@ export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const role = user?.role ?? null;
   const canManage = canManageComplaints(role);
+  const [range, setRange] = useState<AnalyticsRange>('all');
+  const [exporting, setExporting] = useState(false);
 
   const statsQuery = useQuery({
     queryKey: ['complaints', 'stats'],
@@ -200,9 +354,10 @@ export function DashboardPage() {
     enabled: Boolean(role),
   });
 
+  // Prefijo invalidado por realtime: queryKey: ['analytics']
   const analyticsQuery = useQuery({
-    queryKey: ['analytics'],
-    queryFn: getComplaintAnalytics,
+    queryKey: ['analytics', range],
+    queryFn: () => getComplaintAnalytics(analyticsRangeParams(range)),
     refetchInterval: 60_000,
     enabled: canManage,
   });
@@ -214,6 +369,20 @@ export function DashboardPage() {
     void statsQuery.refetch();
     void latestQuery.refetch();
     if (canManage) void analyticsQuery.refetch();
+  };
+
+  const handleExportAnalytics = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const blob = await exportAnalyticsCsv(analyticsRangeParams(range));
+      triggerBlobDownload(blob, exportAnalyticsFilename());
+      toast.success('Analítica exportada');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -284,8 +453,25 @@ export function DashboardPage() {
 
       {canManage && (
         <>
-          <div className="mt-6 flex items-center justify-between gap-3">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-display text-headline-md text-foreground">Analítica</h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <SegmentedControl
+                ariaLabel="Rango de fechas de la analítica"
+                options={ANALYTICS_RANGE_OPTIONS}
+                value={range}
+                onChange={(value) => setRange(value as AnalyticsRange)}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleExportAnalytics()}
+                isLoading={exporting}
+                leftIcon={<Download size={15} aria-hidden="true" />}
+              >
+                Exportar analítica CSV
+              </Button>
+            </div>
           </div>
           {analyticsQuery.isLoading ? (
             <Card className="mt-4 p-4 sm:p-6">
@@ -345,9 +531,14 @@ export function DashboardPage() {
                       {fullName(complaint.createdBy)} · {formatDate(complaint.createdAt)}
                     </p>
                   </div>
-                  <Badge tone={statusBadgeTone(complaint.status)} className="self-start sm:self-auto">
-                    {statusLabel(complaint.status)}
-                  </Badge>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <Badge tone={priorityBadgeTone(complaint.priority)}>
+                      {priorityLabel(complaint.priority)}
+                    </Badge>
+                    <Badge tone={statusBadgeTone(complaint.status)} className="self-start sm:self-auto">
+                      {statusLabel(complaint.status)}
+                    </Badge>
+                  </div>
                 </Link>
               </li>
             ))}

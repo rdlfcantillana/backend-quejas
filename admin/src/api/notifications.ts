@@ -4,6 +4,7 @@ import type { ApiResponse, NotificationItem, PaginatedMeta } from '@/types';
 export interface ListNotificationsParams {
   page?: number;
   limit?: number;
+  unread?: boolean;
 }
 
 export interface NotificationListResult {
@@ -57,8 +58,10 @@ export async function listNotifications(
 ): Promise<NotificationListResult> {
   const page = params.page ?? 1;
   const limit = params.limit ?? 10;
+  const query: { page: number; limit: number; unread?: boolean } = { page, limit };
+  if (params.unread) query.unread = true;
   const res = await apiClient.get<ApiResponse<NotificationItem[]>>('/notifications', {
-    params: { page, limit },
+    params: query,
     silentError: true,
   });
 

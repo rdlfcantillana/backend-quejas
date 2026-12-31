@@ -1,6 +1,10 @@
 import {
+  Bell,
   ClipboardList,
+  FileText,
+  History,
   LayoutDashboard,
+  Settings,
   Tags,
   UserRound,
   Users,
@@ -26,12 +30,16 @@ const ADMIN_SECTIONS: NavSection[] = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/complaints', label: 'Quejas', icon: ClipboardList },
       { to: '/complaint-types', label: 'Tipos de queja', icon: Tags },
+      { to: '/notifications', label: 'Notificaciones', icon: Bell },
     ],
   },
   {
     title: 'Administración',
     items: [
       { to: '/users', label: 'Usuarios', icon: Users },
+      { to: '/response-templates', label: 'Plantillas de respuesta', icon: FileText },
+      { to: '/audit', label: 'Auditoría', icon: History },
+      { to: '/settings', label: 'Ajustes', icon: Settings },
       { to: '/profile', label: 'Mi perfil', icon: UserRound },
     ],
   },
@@ -43,6 +51,7 @@ const SUPPORT_SECTIONS: NavSection[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/complaints', label: 'Quejas', icon: ClipboardList },
+      { to: '/notifications', label: 'Notificaciones', icon: Bell },
       { to: '/profile', label: 'Mi perfil', icon: UserRound },
     ],
   },
@@ -54,6 +63,7 @@ const SE_SECTIONS: NavSection[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/my-complaints', label: 'Mis quejas', icon: ClipboardList },
+      { to: '/notifications', label: 'Notificaciones', icon: Bell },
       { to: '/profile', label: 'Mi perfil', icon: UserRound },
     ],
   },
@@ -72,6 +82,10 @@ export const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: '/my-complaints', title: 'Mis quejas' },
   { prefix: '/users', title: 'Usuarios' },
   { prefix: '/complaint-types', title: 'Tipos de queja' },
+  { prefix: '/notifications', title: 'Notificaciones' },
+  { prefix: '/response-templates', title: 'Plantillas de respuesta' },
+  { prefix: '/audit', title: 'Auditoría' },
+  { prefix: '/settings', title: 'Ajustes' },
   { prefix: '/profile', title: 'Mi perfil' },
 ];
 

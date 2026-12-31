@@ -29,3 +29,28 @@ export function shortDateLabel(date: string): string {
   if (!match) return date;
   return `${match[3]}/${match[2]}`;
 }
+
+export type AnalyticsRange = '7' | '30' | '90' | 'all';
+
+export const ANALYTICS_RANGE_OPTIONS: { value: AnalyticsRange; label: string }[] = [
+  { value: '7', label: '7 días' },
+  { value: '30', label: '30 días' },
+  { value: '90', label: '90 días' },
+  { value: 'all', label: 'Todo' },
+];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Convierte el selector de rango en `from`/`to` ISO para `/complaints/analytics`. */
+export function analyticsRangeParams(
+  range: AnalyticsRange,
+  now: Date = new Date(),
+): { from?: string; to?: string } {
+  if (range === 'all') return {};
+  const days = Number(range);
+  if (!Number.isFinite(days) || days <= 0) return {};
+  return {
+    from: new Date(now.getTime() - days * DAY_MS).toISOString(),
+    to: now.toISOString(),
+  };
+}

@@ -1,4 +1,4 @@
-import type { ComplaintStatus, EmployeeRole, Role } from '../types';
+import type { ComplaintStatus, EmployeeRole, Priority, Role } from '../types';
 
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Administrador',
@@ -18,6 +18,22 @@ export const STATUS_ORDER: ComplaintStatus[] = [
   'EN_PROCESO',
   'REALIZADO',
 ];
+
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  BAJA: 'Baja',
+  MEDIA: 'Media',
+  ALTA: 'Alta',
+};
+
+export const PRIORITY_ORDER: Priority[] = ['BAJA', 'MEDIA', 'ALTA'];
+
+export type PriorityBadgeTone = 'danger' | 'warning' | 'neutral';
+
+export const PRIORITY_TONES: Record<Priority, PriorityBadgeTone> = {
+  ALTA: 'danger',
+  MEDIA: 'warning',
+  BAJA: 'neutral',
+};
 
 export const EMPLOYEE_ROLE_OPTIONS: { value: EmployeeRole; label: string }[] = [
   { value: 'ADMIN', label: ROLE_LABELS.ADMIN },
@@ -40,6 +56,16 @@ export function statusBadgeTone(
   }
 }
 
+export function priorityLabel(priority?: string | null): string {
+  if (!priority || !(priority in PRIORITY_LABELS)) return '—';
+  return PRIORITY_LABELS[priority as Priority];
+}
+
+export function priorityBadgeTone(priority?: string | null): PriorityBadgeTone {
+  if (!priority || !(priority in PRIORITY_TONES)) return 'neutral';
+  return PRIORITY_TONES[priority as Priority];
+}
+
 export function roleLabel(role?: string | null): string {
   if (!role || !(role in ROLE_LABELS)) return '—';
   return ROLE_LABELS[role as Role];
@@ -59,9 +85,25 @@ export const HISTORY_ACTION_LABELS: Record<string, string> = {
   'complaint.message': 'Mensaje del ciudadano',
   'complaint.rating': 'Calificación del ciudadano',
   'complaint.delete': 'Queja eliminada',
+  'complaint.edit': 'Queja editada',
+  'complaint.duplicate': 'Marcada como duplicada',
+  'user.create': 'Usuario creado',
+  'user.update': 'Usuario actualizado',
+  'user.delete': 'Usuario eliminado',
+  'user.restore': 'Usuario restaurado',
+  'user.revoke_sessions': 'Sesiones cerradas',
+  'user.force_password_change': 'Cambio de contraseña forzado',
+  'settings.update': 'Ajustes actualizados',
+  created: 'Tipo de queja creado',
+  updated: 'Tipo de queja actualizado',
+  deleted: 'Tipo de queja eliminado',
 };
 
 export function historyActionLabel(action?: string | null): string {
   if (!action) return '';
   return HISTORY_ACTION_LABELS[action] ?? action;
+}
+
+export function auditActionLabel(action?: string | null): string {
+  return historyActionLabel(action);
 }

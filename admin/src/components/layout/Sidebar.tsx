@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { roleLabel } from '@/lib/labels';
 import { useAuthStore } from '@/stores/auth.store';
+import { useOrgName } from '@/hooks/useOrgName';
 import { getNavSections, type NavSection } from './nav-config';
 
 const STORAGE_KEY = 'ql-sidebar-collapsed';
@@ -43,6 +44,7 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const orgName = useOrgName();
   const user = useAuthStore((state) => state.user);
   const isDesktop = useIsDesktop();
   const isMobile = !isDesktop;
@@ -117,9 +119,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <button
               type="button"
               onClick={toggleCollapsed}
-              aria-label="Línea de Quejas. Expandir menú"
+              aria-label={`${orgName}. Expandir menú`}
               aria-expanded={false}
-              title="Línea de Quejas"
+              title={orgName}
               className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               <Megaphone size={18} aria-hidden="true" />
@@ -131,7 +133,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </span>
               <span className="min-w-0">
                 <span className="block truncate font-display text-lg font-bold leading-5 tracking-tight text-foreground">
-                  Línea de Quejas
+                  {orgName}
                 </span>
                 <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">
                   Panel administrativo

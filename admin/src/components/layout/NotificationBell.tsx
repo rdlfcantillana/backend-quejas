@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,6 +23,7 @@ export function NotificationBell() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
@@ -182,14 +184,17 @@ export function NotificationBell() {
                 <button
                   key={item.id}
                   type="button"
-                  disabled={item.read || markReadMutation.isPending}
                   onClick={() => {
                     if (!item.read) markReadMutation.mutate(item.id);
+                    if (item.complaintId) {
+                      setOpen(false);
+                      navigate(`/complaints/${item.complaintId}`);
+                    }
                   }}
                   className={cn(
                     'flex w-full items-start gap-2.5 border-b border-border px-3.5 py-3 text-left transition-colors last:border-b-0',
                     'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring motion-reduce:transition-none',
-                    item.read ? 'cursor-default' : 'hover:bg-muted',
+                    item.read && !item.complaintId ? 'cursor-default' : 'hover:bg-muted',
                   )}
                 >
                   <span
@@ -217,7 +222,7 @@ export function NotificationBell() {
               ))}
           </div>
 
-          <div className="shrink-0 border-t border-border p-2">
+          <div className="shrink-0 space-y-1 border-t border-border p-2">
             <Button
               type="button"
               variant="ghost"
@@ -229,6 +234,13 @@ export function NotificationBell() {
             >
               Marcar todas como leídas
             </Button>
+            <Link
+              to="/notifications"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+            >
+              Ver todas
+            </Link>
           </div>
         </div>
       )}

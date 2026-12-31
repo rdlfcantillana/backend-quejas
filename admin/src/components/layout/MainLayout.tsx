@@ -4,16 +4,18 @@ import { LoadingState } from '@/components/shared/LoadingState';
 import { useAuthStore } from '@/stores/auth.store';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
+import { useOrgName } from '@/hooks/useOrgName';
 import { getPageTitle } from './nav-config';
 
 export function MainLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const role = useAuthStore((state) => state.user?.role);
+  const orgName = useOrgName();
 
   useEffect(() => {
-    document.title = `${getPageTitle(location.pathname, role)} — Línea de Quejas`;
-  }, [location.pathname, role]);
+    document.title = `${getPageTitle(location.pathname, role)} — ${orgName}`;
+  }, [location.pathname, role, orgName]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground supports-[height:100dvh]:h-[100dvh]">
