@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { eventToQueryKeys, REALTIME_EVENTS } from '../src/api/realtimeEvents.ts';
+import {
+  canAttemptAuthRefresh,
+  isAuthSocketError,
+  SOCKET_AUTH_REFRESH_MIN_INTERVAL_MS,
+} from '../src/lib/realtime.ts';
 
 test('complaint.created invalida la familia complaints', () => {
   assert.deepEqual(eventToQueryKeys('complaint.created'), [['complaints']]);
@@ -18,8 +23,8 @@ test('complaint-type.changed invalida tipos y quejas', () => {
   ]);
 });
 
-test('notification.created no invalida queries del admin', () => {
-  assert.deepEqual(eventToQueryKeys('notification.created'), []);
+test('notification.created invalida la campana de notificaciones', () => {
+  assert.deepEqual(eventToQueryKeys('notification.created'), [['notifications']]);
 });
 
 test('evento desconocido devuelve lista vacía', () => {
@@ -34,4 +39,49 @@ test('el catálogo cubre los cinco eventos del contrato', () => {
     'complaint-type.changed',
     'notification.created',
   ]);
+});
+
+test('isAuthSocketError reconoce rechazos por token', () => {
+  for (const message of [
+    'UNAUTHORIZED',
+    'unauthorized',
+    'No autorizado',
+    'Token inválido o expirado',
+    'token expired',
+    'JWT invalid',
+    'sesión expirada',
+  ]) {
+    assert.equal(isAuthSocketError(message), true, message);
+  }
+});
+
+test('isAuthSocketError ignora errores de red o mensajes desconocidos', () => {
+  for (const message of [
+    undefined,
+    null,
+    '',
+    '   ',
+    'Network Error',
+    'websocket error',
+    'xhr poll error',
+    'timeout',
+  ]) {
+    assert.equal(isAuthSocketError(message), false, String(message));
+  }
+});
+
+test('throttle de refresh de socket permite uno cada 15 s', () => {
+  assert.equal(SOCKET_AUTH_REFRESH_MIN_INTERVAL_MS, 15_000);
+  assert.equal(canAttemptAuthRefresh(1_000, null), true);
+  assert.equal(canAttemptAuthRefresh(1_000, 1_000), false);
+  assert.equal(canAttemptAuthRefresh(15_999, 1_000), false);
+  assert.equal(canAttemptAuthRefresh(16_000, 1_000), true);
+  assert.equal(canAttemptAuthRefresh(16_000, 1_000, 5_000), true);
+});
+
+test('reset tras conexión exitosa vuelve a permitir refresh inmediato', () => {
+  let lastAttemptAt = 1_000;
+  assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), false);
+  lastAttemptAt = null; // socket.on('connect')
+  assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), true);
 });

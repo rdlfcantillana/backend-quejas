@@ -1,6 +1,8 @@
 import { io } from 'socket.io-client';
 import type { QueryClient } from '@tanstack/react-query';
+import { refreshAccessToken } from '@/api/client';
 import { eventToQueryKeys, REALTIME_EVENTS } from '@/api/realtimeEvents';
+import { canAttemptAuthRefresh, isAuthSocketError } from '@/lib/realtime';
 
 export interface ConnectRealtimeOptions {
   /** Devuelve el access token vigente (solo memoria). */
@@ -10,6 +12,27 @@ export interface ConnectRealtimeOptions {
 
 export interface RealtimeConnection {
   disconnect: () => void;
+}
+
+let realtimeConnected = false;
+let lastAuthRefreshAt: number | null = null;
+const statusListeners = new Set<() => void>();
+
+function setRealtimeConnected(value: boolean): void {
+  if (realtimeConnected === value) return;
+  realtimeConnected = value;
+  for (const listener of statusListeners) listener();
+}
+
+export function getRealtimeConnected(): boolean {
+  return realtimeConnected;
+}
+
+export function subscribeRealtimeStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
 }
 
 /**
@@ -29,6 +52,36 @@ export function connectRealtime({
     randomizationFactor: 0.5,
   });
 
+  let active = true;
+
+  socket.on('connect', () => {
+    lastAuthRefreshAt = null;
+    setRealtimeConnected(true);
+  });
+
+  socket.on('disconnect', () => {
+    setRealtimeConnected(false);
+  });
+
+  socket.on('connect_error', (error: Error) => {
+    setRealtimeConnected(false);
+    if (!active || !isAuthSocketError(error?.message)) return;
+
+    const now = Date.now();
+    if (!canAttemptAuthRefresh(now, lastAuthRefreshAt)) return;
+    lastAuthRefreshAt = now;
+
+    void refreshAccessToken()
+      .then(() => {
+        if (active && socket.disconnected) {
+          socket.connect();
+        }
+      })
+      .catch(() => {
+        // El interceptor HTTP existente gestiona la expiración de sesión.
+      });
+  });
+
   const invalidate = (event: string) => {
     for (const queryKey of eventToQueryKeys(event)) {
       void queryClient.invalidateQueries({ queryKey });
@@ -41,6 +94,8 @@ export function connectRealtime({
 
   return {
     disconnect: () => {
+      active = false;
+      setRealtimeConnected(false);
       socket.removeAllListeners();
       socket.disconnect();
     },

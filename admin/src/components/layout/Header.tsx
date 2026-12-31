@@ -8,9 +8,13 @@ import { Button } from '@/components/ui/Button';
 import { fullName, initials } from '@/lib/format';
 import { roleLabel } from '@/lib/labels';
 import { cn } from '@/lib/cn';
+import { useRealtimeStatus } from '@/hooks/useRealtimeStatus';
 import { useAuthStore } from '@/stores/auth.store';
 import { getPageTitle } from './nav-config';
+import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
+
+const OFFLINE_INDICATOR_DELAY_MS = 3000;
 
 interface HeaderProps {
   onOpenMenu?: () => void;
@@ -25,8 +29,19 @@ export function Header({ onOpenMenu }: HeaderProps) {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [showOffline, setShowOffline] = useState(false);
+  const realtimeConnected = useRealtimeStatus();
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (realtimeConnected) {
+      const resetTimer = window.setTimeout(() => setShowOffline(false), 0);
+      return () => window.clearTimeout(resetTimer);
+    }
+    const timer = window.setTimeout(() => setShowOffline(true), OFFLINE_INDICATOR_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [realtimeConnected]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -93,6 +108,16 @@ export function Header({ onOpenMenu }: HeaderProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+        <div role="status" aria-live="polite" className="flex items-center">
+          {!realtimeConnected && showOffline && (
+            <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-warning-soft px-2 py-1 text-label-md text-warning-foreground">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
+              <span className="sr-only sm:not-sr-only">Sin conexión en vivo</span>
+            </span>
+          )}
+        </div>
+
+        <NotificationBell />
         <ThemeToggle />
 
         <div className="relative" ref={menuRef}>

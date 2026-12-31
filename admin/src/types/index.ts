@@ -108,6 +108,14 @@ export interface ComplaintListParams {
   order?: 'asc' | 'desc';
 }
 
+export interface NotificationItem {
+  id: string;
+  message: string;
+  read: boolean;
+  complaintId: string | null;
+  createdAt: string;
+}
+
 export interface UserListParams {
   page?: number;
   limit?: number;
