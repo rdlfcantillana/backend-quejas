@@ -4,6 +4,7 @@ import {
   FileText,
   History,
   LayoutDashboard,
+  Map as MapIcon,
   Settings,
   Tags,
   UserRound,
@@ -29,6 +30,7 @@ const ADMIN_SECTIONS: NavSection[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/complaints', label: 'Quejas', icon: ClipboardList },
+      { to: '/map', label: 'Mapa', icon: MapIcon },
       { to: '/complaint-types', label: 'Tipos de queja', icon: Tags },
       { to: '/notifications', label: 'Notificaciones', icon: Bell },
     ],
@@ -51,6 +53,7 @@ const SUPPORT_SECTIONS: NavSection[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/complaints', label: 'Quejas', icon: ClipboardList },
+      { to: '/map', label: 'Mapa', icon: MapIcon },
       { to: '/notifications', label: 'Notificaciones', icon: Bell },
       { to: '/profile', label: 'Mi perfil', icon: UserRound },
     ],
@@ -79,6 +82,7 @@ export function getNavSections(role?: Role | null): NavSection[] {
 export const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: '/dashboard', title: 'Dashboard' },
   { prefix: '/complaints', title: 'Quejas' },
+  { prefix: '/map', title: 'Mapa' },
   { prefix: '/my-complaints', title: 'Mis quejas' },
   { prefix: '/users', title: 'Usuarios' },
   { prefix: '/complaint-types', title: 'Tipos de queja' },

@@ -583,3 +583,25 @@ html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-
 html [data-rich-colors='true'][data-sonner-toast][data-type='info'] [data-close-button]:hover {
   background: color-mix(in oklab, var(--info) 12%, var(--info-soft));
 }
+
+
+/* Leaflet: superficies y tipografía alineadas a los tokens del tema. */
+.leaflet-container {
+  background: var(--surface-container);
+  font-family: var(--font-ui);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted-foreground);
+}
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--card) 80%, transparent) !important;
+  color: var(--muted-foreground);
+}
+.leaflet-control-attribution a {
+  color: var(--primary);
+}

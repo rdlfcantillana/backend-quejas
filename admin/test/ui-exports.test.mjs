@@ -55,9 +55,11 @@ for (const [file, names] of Object.entries(files)) {
   });
 }
 
-test('sin PWA en v1: no se crean manifest.json ni service worker', () => {
-  const manifest = new URL('../public/manifest.json', import.meta.url);
+test('PWA v4: manifest.webmanifest y service worker presentes (sin manifest.json legado)', () => {
+  const legacy = new URL('../public/manifest.json', import.meta.url);
+  const manifest = new URL('../public/manifest.webmanifest', import.meta.url);
   const sw = new URL('../public/sw.js', import.meta.url);
-  assert.equal(existsSync(manifest), false, 'public/manifest.json no debe existir');
-  assert.equal(existsSync(sw), false, 'public/sw.js no debe existir');
+  assert.equal(existsSync(legacy), false, 'public/manifest.json no debe existir');
+  assert.equal(existsSync(manifest), true, 'public/manifest.webmanifest debe existir');
+  assert.equal(existsSync(sw), true, 'public/sw.js debe existir');
 });

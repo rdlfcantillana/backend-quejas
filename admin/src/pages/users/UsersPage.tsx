@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   keepPreviousData,
   useMutation,
@@ -135,12 +135,18 @@ function modalErrorContent(error: ModalError | null) {
 }
 
 export function UsersPage() {
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('q') ?? '';
+  return <UsersPageContent key={initialSearch} initialSearch={initialSearch} />;
+}
+
+function UsersPageContent({ initialSearch }: { initialSearch: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
   const { page, limit, handlePageChange, setPage } = usePagination();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const debouncedSearch = useDebouncedValue(search, 250);
   const [roleFilter, setRoleFilter] = useState<Role | ''>('');
   const [statusFilter, setStatusFilter] = useState<UserStatusFilter>('');

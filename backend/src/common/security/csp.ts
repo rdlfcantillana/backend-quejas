@@ -22,9 +22,10 @@ export function servesHttps(env: NodeJS.ProcessEnv = process.env): boolean {
 /**
  * Directivas de CSP para helmet. Se mantiene el `scriptSrc` propio, `img-src`
  * admite `data:` y `blob:` porque las vistas previas descargan archivos
- * autenticados y los muestran como objeto local, y `frame-ancestors 'none'`
- * impide que cualquier respuesta del API se incruste en un iframe. Además se
- * omite `upgrade-insecure-requests` cuando la app no se sirve por HTTPS: no es
+ * autenticados y los muestran como objeto local, `https:` para los tiles del
+ * mapa OSM servidos por el admin, y `frame-ancestors 'none'` impide que
+ * cualquier respuesta del API se incruste en un iframe. Además se omite
+ * `upgrade-insecure-requests` cuando la app no se sirve por HTTPS: no es
  * apagar el CSP, es no exigir HTTPS sobre HTTP.
  */
 export function buildCspDirectives(
@@ -35,7 +36,7 @@ export function buildCspDirectives(
       "'self'",
       "'sha256-y0kIh27H64hF/+757vKoTzsJfeUvDOZRYEWQCHcKQks='",
     ],
-    imgSrc: ["'self'", 'data:', 'blob:'],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
     frameAncestors: ["'none'"],
     upgradeInsecureRequests: servesHttps(env) ? [] : null,
   };

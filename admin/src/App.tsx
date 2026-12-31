@@ -37,6 +37,10 @@ const ComplaintDetailPage = lazy(() =>
   })),
 );
 
+const MapPage = lazy(() =>
+  import('@/pages/map/MapPage').then((m) => ({ default: m.MapPage })),
+);
+
 const UsersPage = lazy(() =>
   import('@/pages/users/UsersPage').then((m) => ({ default: m.UsersPage })),
 );
@@ -188,6 +192,14 @@ export default function App() {
                 element={
                   <ProtectedRoute roles={['SE']}>
                     <ComplaintsPage mode="assigned" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/map'
+                element={
+                  <ProtectedRoute roles={['ADMIN', 'SUPPORT']}>
+                    <MapPage />
                   </ProtectedRoute>
                 }
               />

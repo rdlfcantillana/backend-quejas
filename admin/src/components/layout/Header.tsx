@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, KeyRound, LogOut, Menu, UserRound } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, Menu, Search, UserRound } from 'lucide-react';
 import { authApi } from '@/api/auth';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import { Badge } from '@/components/ui/Badge';
@@ -19,9 +19,15 @@ const OFFLINE_INDICATOR_DELAY_MS = 3000;
 
 interface HeaderProps {
   onOpenMenu?: () => void;
+  onOpenCommandPalette?: () => void;
+  commandPaletteTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
-export function Header({ onOpenMenu }: HeaderProps) {
+export function Header({
+  onOpenMenu,
+  onOpenCommandPalette,
+  commandPaletteTriggerRef,
+}: HeaderProps) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
@@ -132,6 +138,21 @@ export function Header({ onOpenMenu }: HeaderProps) {
             </span>
           )}
         </div>
+
+        {onOpenCommandPalette && (
+          <button
+            ref={commandPaletteTriggerRef}
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label="Abrir búsqueda rápida"
+            title="Buscar o ir a (⌘K)"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9 sm:px-3"
+          >
+            <Search size={16} aria-hidden="true" />
+            <kbd className="hidden font-sans text-xs font-semibold sm:inline">⌘K</kbd>
+          </button>
+        )}
 
         <NotificationBell />
         <ThemeToggle />

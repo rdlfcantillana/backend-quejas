@@ -24,9 +24,11 @@ function toQueryString(params: UserFilterParams): string {
 
 export async function listUsers(
   params: UserFilterParams = {},
+  options?: { silentError?: boolean },
 ): Promise<UserListResult> {
   const res = await apiClient.get<ApiResponse<AdminUser[]>>(
     `/users${toQueryString(params)}`,
+    options?.silentError ? { silentError: true } : undefined,
   );
   return {
     data: res.data.data ?? [],

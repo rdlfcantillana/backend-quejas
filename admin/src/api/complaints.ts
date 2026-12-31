@@ -48,9 +48,11 @@ export async function getComplaintStats(): Promise<ComplaintStats> {
 
 export async function listComplaints(
   params: ComplaintListParams = {},
+  options?: { silentError?: boolean },
 ): Promise<ComplaintListResult> {
   const res = await apiClient.get<ApiResponse<ComplaintListItem[]>>(
     `/complaints${buildComplaintsQuery(params)}`,
+    options?.silentError ? { silentError: true } : undefined,
   );
   return paginatedResult(res, params);
 }
