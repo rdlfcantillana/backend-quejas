@@ -84,6 +84,11 @@ describe('ComplaintsService', () => {
 
   const notifications = { create: jest.fn() } as any;
   const audit = { log: jest.fn() } as any;
+  const realtime = {
+    emitToStaff: jest.fn(),
+    emitToUser: jest.fn(),
+    emitToUsers: jest.fn(),
+  } as any;
   const responsesService = new ComplaintsResponsesService(prisma);
 
   beforeEach(() => {
@@ -93,6 +98,7 @@ describe('ComplaintsService', () => {
       notifications,
       audit,
       responsesService,
+      realtime,
     );
   });
 
@@ -155,6 +161,11 @@ describe('ComplaintsService', () => {
     expect(args.data).not.toHaveProperty('assignedToId');
     expect(result.status).toBe('PENDIENTE');
     expect(result.type).toEqual({ id: 't1', name: 'Agua' });
+    expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.created', {
+      complaint: result,
+    });
+    expect(realtime.emitToUser).not.toHaveBeenCalled();
+    expect(realtime.emitToUsers).not.toHaveBeenCalled();
   });
 
   it('findMine filtra createdById, deletedAt null y ordena createdAt desc', async () => {

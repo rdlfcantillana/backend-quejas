@@ -4,6 +4,7 @@ import type { ComplaintStatus } from '../../../generated/client';
 import { PrismaService } from '../../config/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { ComplaintsResponsesService } from './complaints-responses.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
@@ -227,6 +228,7 @@ export class ComplaintsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly responsesService: ComplaintsResponsesService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async create(
@@ -255,7 +257,9 @@ export class ComplaintsService {
       data,
       select: complaintListSelect,
     });
-    return toListItem(created);
+    const item = toListItem(created);
+    this.realtime.emitToStaff('complaint.created', { complaint: item });
+    return item;
   }
 
   async findMine(
@@ -517,6 +521,10 @@ export class ComplaintsService {
       entityId: id,
       details: { assignedToId: dto.assignedToId },
     });
+    this.emitComplaintUpdated(
+      [complaint.createdById, complaint.assignedToId, dto.assignedToId],
+      { complaintId: id, assignedToId: dto.assignedToId },
+    );
 
     return this.findOne(id, actor);
   }
@@ -552,6 +560,10 @@ export class ComplaintsService {
       action: 'complaint.unassign',
       entityType: 'Complaint',
       entityId: id,
+    });
+    this.emitComplaintUpdated([complaint.createdById, previousAssigneeId], {
+      complaintId: id,
+      assignedToId: null,
     });
 
     return this.findOne(id, actor);
@@ -593,6 +605,10 @@ export class ComplaintsService {
       entityId: id,
       details: { from: complaint.status, to: dto.status },
     });
+    this.emitComplaintUpdated([complaint.createdById, complaint.assignedToId], {
+      complaintId: id,
+      status: dto.status,
+    });
 
     return this.findOne(id, actor);
   }
@@ -623,12 +639,19 @@ export class ComplaintsService {
       entityId: id,
       details: { responseId: response.id },
     });
+    const responsePayload = { complaintId: id, response };
+    this.realtime.emitToStaff('complaint.response.created', responsePayload);
+    this.realtime.emitToUsers(
+      [complaint.createdById, complaint.assignedToId],
+      'complaint.response.created',
+      responsePayload,
+    );
 
     return this.findOne(id, actor);
   }
 
   async remove(id: string, actor: AuthenticatedUser): Promise<void> {
-    await this.loadComplaint(id);
+    const complaint = await this.loadComplaint(id);
     await this.prisma.complaint.update({
       where: { id },
       data: { deletedAt: new Date() },
@@ -639,6 +662,23 @@ export class ComplaintsService {
       entityType: 'Complaint',
       entityId: id,
     });
+    this.emitComplaintUpdated([complaint.createdById, complaint.assignedToId], {
+      complaintId: id,
+      deleted: true,
+    });
+  }
+
+  private emitComplaintUpdated(
+    affectedUserIds: Array<string | null | undefined>,
+    changes: {
+      complaintId: string;
+      status?: ComplaintStatus;
+      assignedToId?: string | null;
+      deleted?: boolean;
+    },
+  ): void {
+    this.realtime.emitToStaff('complaint.updated', changes);
+    this.realtime.emitToUsers(affectedUserIds, 'complaint.updated', changes);
   }
 
   private async loadComplaint(id: string): Promise<ComplaintLoadRow> {

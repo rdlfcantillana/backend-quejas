@@ -14,19 +14,13 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import { AuthenticatedUser } from './common/decorators/current-user.decorator';
 import { buildCspDirectives } from './common/security/csp';
+import { resolveCorsOrigins } from './common/utils/cors-origins.util';
 
 /** Request de Express enriquecido por pino-http y por el guard JWT. */
 type LoggedRequest = IncomingMessage & {
   requestId?: string;
   user?: AuthenticatedUser;
 };
-
-function parseOrigins(...values: Array<string | undefined>): string[] {
-  return values
-    .flatMap((value) => (value ?? '').split(','))
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
-}
 
 function shouldServeAdmin(env: NodeJS.ProcessEnv): boolean {
   if (env.SERVE_ADMIN_STATIC === 'true') return true;
@@ -96,12 +90,8 @@ export async function bootstrap(): Promise<void> {
     }),
   );
 
-  const origins = parseOrigins(
-    process.env.FRONTEND_URL,
-    process.env.ADMIN_ORIGINS,
-  );
   app.enableCors({
-    origin: origins.length > 0 ? origins : ['http://localhost:5173'],
+    origin: resolveCorsOrigins(process.env),
     credentials: true,
   });
 

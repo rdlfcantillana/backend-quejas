@@ -106,6 +106,11 @@ describe('ComplaintsService workflow', () => {
   } as any;
   const notifications = { create: jest.fn() } as any;
   const audit = { log: jest.fn() } as any;
+  const realtime = {
+    emitToStaff: jest.fn(),
+    emitToUser: jest.fn(),
+    emitToUsers: jest.fn(),
+  } as any;
 
   let responsesService: ComplaintsResponsesService;
   let service: ComplaintsService;
@@ -118,6 +123,7 @@ describe('ComplaintsService workflow', () => {
       notifications,
       audit,
       responsesService,
+      realtime,
     );
     notifications.create.mockResolvedValue(undefined);
     audit.log.mockResolvedValue(undefined);
@@ -281,6 +287,15 @@ describe('ComplaintsService workflow', () => {
         entityId: 'c1',
         details: { from: 'EN_PROCESO', to: 'REALIZADO' },
       });
+      expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.updated', {
+        complaintId: 'c1',
+        status: 'REALIZADO',
+      });
+      expect(realtime.emitToUsers).toHaveBeenCalledWith(
+        ['cit1', 'se1'],
+        'complaint.updated',
+        { complaintId: 'c1', status: 'REALIZADO' },
+      );
     });
   });
 
@@ -395,6 +410,15 @@ describe('ComplaintsService workflow', () => {
         entityId: 'c1',
         details: { assignedToId: 'se2' },
       });
+      expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.updated', {
+        complaintId: 'c1',
+        assignedToId: 'se2',
+      });
+      expect(realtime.emitToUsers).toHaveBeenCalledWith(
+        ['cit1', null, 'se2'],
+        'complaint.updated',
+        { complaintId: 'c1', assignedToId: 'se2' },
+      );
     });
 
     it('unassign solo permite PENDIENTE o EN_PROCESO (409 Solo se puede desasignar una queja pendiente o en proceso)', async () => {
@@ -455,6 +479,15 @@ describe('ComplaintsService workflow', () => {
         entityType: 'Complaint',
         entityId: 'c1',
       });
+      expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.updated', {
+        complaintId: 'c1',
+        assignedToId: null,
+      });
+      expect(realtime.emitToUsers).toHaveBeenCalledWith(
+        ['cit1', 'se1'],
+        'complaint.updated',
+        { complaintId: 'c1', assignedToId: null },
+      );
     });
   });
 
@@ -576,6 +609,24 @@ describe('ComplaintsService workflow', () => {
         entityId: 'c1',
         details: { responseId: 'r1' },
       });
+      const responsePayload = {
+        complaintId: 'c1',
+        response: {
+          id: 'r1',
+          response: 'Respuesta del agente',
+          createdAt: RESPONSE_DATE,
+          createdBy: { id: 'se1', name: 'Agente', lastname: 'SE' },
+        },
+      };
+      expect(realtime.emitToStaff).toHaveBeenCalledWith(
+        'complaint.response.created',
+        responsePayload,
+      );
+      expect(realtime.emitToUsers).toHaveBeenCalledWith(
+        ['cit1', 'se1'],
+        'complaint.response.created',
+        responsePayload,
+      );
     });
 
     it('addResponse devuelve el detalle con la nueva respuesta y createdBy', async () => {
@@ -623,6 +674,15 @@ describe('ComplaintsService workflow', () => {
         entityId: 'c1',
       });
       expect(notifications.create).not.toHaveBeenCalled();
+      expect(realtime.emitToStaff).toHaveBeenCalledWith('complaint.updated', {
+        complaintId: 'c1',
+        deleted: true,
+      });
+      expect(realtime.emitToUsers).toHaveBeenCalledWith(
+        ['cit1', 'se1'],
+        'complaint.updated',
+        { complaintId: 'c1', deleted: true },
+      );
     });
   });
 });

@@ -35,11 +35,17 @@ describe('ComplaintTypesService', () => {
     },
   } as any;
 
+  const realtime = {
+    emitToStaff: jest.fn(),
+    emitToUser: jest.fn(),
+    emitToUsers: jest.fn(),
+  } as any;
+
   let service: ComplaintTypesService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new ComplaintTypesService(prisma);
+    service = new ComplaintTypesService(prisma, realtime);
   });
 
   it('list devuelve solo activos para no ADMIN aunque includeInactive sea true', async () => {
@@ -91,6 +97,50 @@ describe('ComplaintTypesService', () => {
       where: { name: 'Ruidos' },
     });
     expect(prisma.complaintType.create).not.toHaveBeenCalled();
+  });
+
+  it('create exitoso emite complaint-type.changed action created al staff', async () => {
+    prisma.complaintType.findUnique.mockResolvedValue(null);
+    prisma.complaintType.create.mockResolvedValue({
+      id: 't3',
+      name: 'Baches',
+      active: true,
+    });
+
+    const result = await service.create({ name: '  Baches  ' });
+
+    expect(result).toEqual({ id: 't3', name: 'Baches', active: true });
+    expect(realtime.emitToStaff).toHaveBeenCalledWith(
+      'complaint-type.changed',
+      { typeId: 't3', action: 'created' },
+    );
+  });
+
+  it('update y remove exitosos emiten complaint-type.changed con la acción correcta', async () => {
+    prisma.complaintType.findUnique.mockResolvedValue({
+      id: 't1',
+      name: 'Agua',
+      active: true,
+    });
+    prisma.complaintType.update.mockResolvedValue({
+      id: 't1',
+      name: 'Agua potable',
+      active: true,
+    });
+    prisma.complaintType.delete.mockResolvedValue({ id: 't1' });
+
+    await service.update('t1', { name: 'Agua potable' });
+    expect(realtime.emitToStaff).toHaveBeenLastCalledWith(
+      'complaint-type.changed',
+      { typeId: 't1', action: 'updated' },
+    );
+
+    prisma.complaint.count.mockResolvedValue(0);
+    await service.remove('t1');
+    expect(realtime.emitToStaff).toHaveBeenLastCalledWith(
+      'complaint-type.changed',
+      { typeId: 't1', action: 'deleted' },
+    );
   });
 
   it('remove con quejas asociadas responde 409 El tipo tiene quejas asociadas. Desactívalo en lugar de eliminarlo.', async () => {

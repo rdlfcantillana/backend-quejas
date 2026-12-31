@@ -8,6 +8,7 @@ import {
   PaginationDto,
   paginatedMeta,
 } from '../../common/dto/pagination.dto';
+import { RealtimeService } from '../realtime/realtime.service';
 
 export interface NotificationItem {
   id: string;
@@ -35,16 +36,28 @@ const NOTIFICATION_NOT_FOUND_MESSAGE = 'Notificación no encontrada';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeService,
+  ) {}
 
-  async create(input: CreateNotificationInput): Promise<void> {
-    await this.prisma.notification.create({
+  async create(input: CreateNotificationInput): Promise<string> {
+    const created = await this.prisma.notification.create({
       data: {
         userId: input.userId,
         complaintId: input.complaintId ?? null,
         message: input.message,
       },
     });
+    this.realtime.emitToUser(input.userId, 'notification.created', {
+      notification: {
+        id: created.id,
+        complaintId: created.complaintId,
+        message: created.message,
+        createdAt: created.createdAt,
+      },
+    });
+    return created.id;
   }
 
   async listMine(

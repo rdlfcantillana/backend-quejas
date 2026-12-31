@@ -3,6 +3,7 @@ import { PrismaService } from '../../config/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 import type { Role } from '../../common/decorators/roles.decorator';
+import { RealtimeService } from '../realtime/realtime.service';
 import { ComplaintTypeItem } from './complaints.types';
 import {
   CreateComplaintTypeDto,
@@ -33,7 +34,10 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 @Injectable()
 export class ComplaintTypesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeService,
+  ) {}
 
   async list(
     role: Role,
@@ -60,10 +64,15 @@ export class ComplaintTypesService {
     }
 
     try {
-      return await this.prisma.complaintType.create({
+      const created = await this.prisma.complaintType.create({
         data: { name },
         select: TYPE_SELECT,
       });
+      this.realtime.emitToStaff('complaint-type.changed', {
+        typeId: created.id,
+        action: 'created',
+      });
+      return created;
     } catch (error) {
       if (isUniqueConstraintError(error)) {
         throw new AppException(TYPE_DUPLICATE_MESSAGE, HttpStatus.CONFLICT, {
@@ -103,11 +112,16 @@ export class ComplaintTypesService {
     if (dto.active !== undefined) data.active = dto.active;
 
     try {
-      return await this.prisma.complaintType.update({
+      const updated = await this.prisma.complaintType.update({
         where: { id },
         data,
         select: TYPE_SELECT,
       });
+      this.realtime.emitToStaff('complaint-type.changed', {
+        typeId: id,
+        action: 'updated',
+      });
+      return updated;
     } catch (error) {
       if (isUniqueConstraintError(error)) {
         throw new AppException(TYPE_DUPLICATE_MESSAGE, HttpStatus.CONFLICT, {
@@ -138,5 +152,9 @@ export class ComplaintTypesService {
     }
 
     await this.prisma.complaintType.delete({ where: { id } });
+    this.realtime.emitToStaff('complaint-type.changed', {
+      typeId: id,
+      action: 'deleted',
+    });
   }
 }

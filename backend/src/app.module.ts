@@ -13,6 +13,7 @@ import { ComplaintsModule } from './modules/complaints/complaints.module';
 import { EmailModule } from './modules/email/email.module';
 import { HealthModule } from './modules/health/health.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { RealtimeModule } from './modules/realtime/realtime.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -31,6 +32,7 @@ import { UsersModule } from './modules/users/users.module';
     AuditModule,
     EmailModule,
     AuthModule,
+    RealtimeModule,
     UsersModule,
     NotificationsModule,
     ComplaintsModule,

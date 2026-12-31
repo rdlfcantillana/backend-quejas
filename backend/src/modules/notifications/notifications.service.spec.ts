@@ -45,22 +45,29 @@ describe('NotificationsService', () => {
     },
   } as any;
 
+  const realtime = {
+    emitToStaff: jest.fn(),
+    emitToUser: jest.fn(),
+    emitToUsers: jest.fn(),
+  } as any;
+
   let service: NotificationsService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new NotificationsService(prisma);
+    service = new NotificationsService(prisma, realtime);
   });
 
-  it('create guarda message, userId y complaintId', async () => {
+  it('create guarda message, userId y complaintId, devuelve el id y emite notification.created al usuario', async () => {
     prisma.notification.create.mockResolvedValue(notificationRow());
 
-    await service.create({
+    const id = await service.create({
       userId: 'u1',
       complaintId: 'c1',
       message: 'Se te asignó una nueva queja.',
     });
 
+    expect(id).toBe('n1');
     expect(prisma.notification.create).toHaveBeenCalledWith({
       data: {
         userId: 'u1',
@@ -68,6 +75,18 @@ describe('NotificationsService', () => {
         message: 'Se te asignó una nueva queja.',
       },
     });
+    expect(realtime.emitToUser).toHaveBeenCalledWith(
+      'u1',
+      'notification.created',
+      {
+        notification: {
+          id: 'n1',
+          complaintId: 'c1',
+          message: 'Se te asignó una nueva queja.',
+          createdAt: new Date('2026-12-01T10:00:00.000Z'),
+        },
+      },
+    );
   });
 
   it('listMine filtra por userId y ordena createdAt desc paginado', async () => {
