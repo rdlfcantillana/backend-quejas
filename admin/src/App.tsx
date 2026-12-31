@@ -25,10 +25,11 @@ const DashboardPage = lazy(() =>
   import('@/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
 
+const ComplaintsPage = lazy(() =>
+  import('@/pages/complaints/ComplaintsPage').then((m) => ({ default: m.ComplaintsPage })),
+);
+
 // Stubs triviales hasta que cada tarea conecte su página real.
-function ComplaintsPage(_props: { mode?: 'all' | 'assigned' }) {
-  return null;
-}
 
 function ComplaintDetailPage() {
   return null;
