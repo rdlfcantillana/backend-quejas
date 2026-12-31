@@ -1,3 +1,176 @@
+import { lazy, Suspense, useEffect } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'sonner';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { RouteFallback } from '@/components/shared/RouteFallback';
+import { homePathForRole } from '@/lib/roles';
+import { bootstrapSession, startSessionKeepAlive } from '@/lib/session';
+import { useAuthStore } from '@/stores/auth.store';
+
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+
+// Stubs triviales hasta que cada tarea conecte su página real.
+function LoginPage() {
+  return <div className="page-enter" />;
+}
+
+function DashboardPage() {
+  return null;
+}
+
+function ComplaintsPage(_props: { mode?: 'all' | 'assigned' }) {
+  return null;
+}
+
+function ComplaintDetailPage() {
+  return null;
+}
+
+function UsersPage() {
+  return null;
+}
+
+function ComplaintTypesPage() {
+  return null;
+}
+
+function ProfilePage() {
+  return null;
+}
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+      staleTime: 15_000,
+    },
+  },
+});
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.querySelector('[data-scroll-region]')?.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return null;
+}
+
+function SessionRedirect() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) return;
+
+    if (user.mustChangePassword) {
+      if (location.pathname !== '/profile') {
+        navigate('/profile', { replace: true });
+      }
+      return;
+    }
+
+    if (location.pathname === '/login' || location.pathname === '/') {
+      navigate(homePathForRole(user.role), { replace: true });
+    }
+  }, [isAuthenticated, user, location.pathname, navigate]);
+
+  return null;
+}
+
+function HomeRedirect() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+
+  if (isAuthenticated && user) {
+    if (user.mustChangePassword) {
+      return <Navigate to="/profile" replace />;
+    }
+    return <Navigate to={homePathForRole(user.role)} replace />;
+  }
+
+  return <Navigate to="/login" replace />;
+}
+
 export default function App() {
-  return <h1>Línea de Quejas</h1>;
+  useEffect(() => {
+    void bootstrapSession().then(() => startSessionKeepAlive());
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Toaster position="bottom-right" richColors closeButton duration={5000} />
+      <BrowserRouter>
+        <ScrollToTop />
+        <SessionRedirect />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path='/login' element={<LoginPage />} />
+            <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+              <Route path='/dashboard' element={<DashboardPage />} />
+              <Route
+                path='/complaints'
+                element={
+                  <ProtectedRoute roles={['ADMIN', 'SUPPORT']}>
+                    <ComplaintsPage mode="all" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/complaints/:id'
+                element={
+                  <ProtectedRoute roles={['ADMIN', 'SUPPORT', 'SE']}>
+                    <ComplaintDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/my-complaints'
+                element={
+                  <ProtectedRoute roles={['SE']}>
+                    <ComplaintsPage mode="assigned" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/users'
+                element={
+                  <ProtectedRoute roles={['ADMIN']}>
+                    <UsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path='/complaint-types'
+                element={
+                  <ProtectedRoute roles={['ADMIN']}>
+                    <ComplaintTypesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path='/profile' element={<ProfilePage />} />
+            </Route>
+            <Route path='/' element={<HomeRedirect />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
 }

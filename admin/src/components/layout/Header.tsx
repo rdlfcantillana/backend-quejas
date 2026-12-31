@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, KeyRound, LogOut, Menu, UserRound } from 'lucide-react';
+import { authApi } from '@/api/auth';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { fullName, initials } from '@/lib/format';
+import { roleLabel } from '@/lib/labels';
+import { cn } from '@/lib/cn';
+import { useAuthStore } from '@/stores/auth.store';
+import { getPageTitle } from './nav-config';
+import { ThemeToggle } from './ThemeToggle';
+
+interface HeaderProps {
+  onOpenMenu?: () => void;
+}
+
+export function Header({ onOpenMenu }: HeaderProps) {
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const title = getPageTitle(location.pathname, user?.role);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const openProfile = () => {
+    setMenuOpen(false);
+    navigate('/profile');
+  };
+
+  const openChangePassword = () => {
+    setMenuOpen(false);
+    navigate('/profile');
+  };
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    try {
+      await authApi.logout();
+    } catch {
+      /* la sesión local se limpia igual */
+    } finally {
+      logout();
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-card/90 px-3 pt-safe backdrop-blur sm:px-6">
+      {onOpenMenu && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenMenu}
+          className="shrink-0 lg:hidden"
+          title="Abrir menú"
+          aria-label="Abrir menú"
+        >
+          <Menu size={20} aria-hidden="true" />
+        </Button>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-display text-headline-sm font-semibold text-foreground">
+          {title}
+        </p>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+        <ThemeToggle />
+
+        <div className="relative" ref={menuRef}>
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="ml-0.5 flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9 sm:pl-1.5"
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] font-bold text-primary-soft-foreground"
+            >
+              {initials(fullName(user))}
+            </span>
+            <span className="hidden min-w-0 text-left lg:block">
+              <span className="block max-w-32 truncate text-xs font-semibold leading-tight text-foreground">
+                {fullName(user)}
+              </span>
+              <span className="block max-w-32 truncate text-[0.6875rem] leading-tight text-muted-foreground">
+                {roleLabel(user?.role)}
+              </span>
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={cn(
+                'shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+                menuOpen && 'rotate-180',
+              )}
+            />
+            <span className="sr-only">Menú de cuenta</span>
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label="Cuenta"
+              className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-64 overflow-hidden rounded-lg border border-border bg-card shadow-overlay"
+            >
+              <div className="border-b border-border px-3.5 py-3">
+                <p className="truncate text-sm font-semibold text-foreground">{fullName(user)}</p>
+                <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+                <Badge tone="primary" className="mt-1.5">
+                  {roleLabel(user?.role)}
+                </Badge>
+              </div>
+
+              <div className="p-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={openProfile}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                >
+                  <UserRound size={16} aria-hidden="true" className="text-muted-foreground" />
+                  Mi perfil
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={openChangePassword}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                >
+                  <KeyRound size={16} aria-hidden="true" className="text-muted-foreground" />
+                  Cambiar contraseña
+                </button>
+              </div>
+
+              <div className="border-t border-border p-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handleLogout()}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-destructive transition-colors hover:bg-destructive-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-9"
+                >
+                  <LogOut size={16} aria-hidden="true" />
+                  Cerrar sesión
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
