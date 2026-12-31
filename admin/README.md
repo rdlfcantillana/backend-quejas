@@ -1,0 +1,50 @@
+# Línea de Quejas — Panel administrativo
+
+SPA del panel administrativo de **Línea de Quejas** para los roles `ADMIN`, `SUPPORT` y `SE`.
+Construida con Vite, React 19, TypeScript, Tailwind CSS 4, React Router 7, TanStack Query 5,
+zustand 5, zod 4 y lucide-react.
+
+## Requisitos
+
+- Node 20+
+- API NestJS disponible en `/api/v1` (en desarrollo, proxy de Vite a `http://localhost:4010`)
+
+## Comandos
+
+```bash
+npm install
+npm run dev       # servidor de desarrollo (puerto 5173, /api proxya a 4010)
+npm test          # pruebas de contrato con node --test
+npx tsc -b --noEmit
+npm run lint      # oxlint --deny-warnings
+npm run build     # tsc -b && vite build
+```
+
+## Estructura
+
+- `src/pages/` — pantallas por ruta (login, dashboard, quejas, usuarios, tipos de queja, perfil, 404).
+- `src/components/ui/` — primitivos de interfaz con tokens de `src/index.css`.
+- `src/components/shared/` — componentes compuestos (modales, tablas, estados, paginación).
+- `src/components/layout/` — shell protegido (`Sidebar`, `Header`, `MainLayout`, `ProtectedRoute`).
+- `src/api/` — cliente axios único y funciones por dominio.
+- `src/lib/` — lógica pura sin React, testeable con `node --test`.
+- `src/stores/` — sesión (access token solo en memoria) y tema claro/oscuro/sistema.
+
+## Seguridad y sesión
+
+- El access token vive solo en memoria; el refresh viaja en la cookie HttpOnly `ql_rt`.
+- `user` se persiste solo con `{ id, name, lastname, email, role, mustChangePassword }`.
+- Los errores de API se muestran con su mensaje legible; nunca se registran tokens en consola.
+
+## Sin PWA en v1
+
+El spec no exige instalación ni funcionamiento offline. **Sin PWA en v1**: no se crean
+`public/manifest.json`, `public/sw.js` ni `src/lib/pwa.ts`, y no se registra ningún service worker.
+Cualquier solicitud offline o de instalación queda fuera del alcance de esta versión.
+
+## Accesibilidad y temas
+
+- WCAG 2.2 AA en tema claro y oscuro, con foco visible, navegación por teclado y targets táctiles.
+- Responsive mobile first (360 / 768 / 1280) sin desbordes horizontales.
+- `prefers-reduced-motion` desactiva animaciones y transiciones.
+- Tokens de color, tipografía, radios y sombras definidos en `src/index.css` (ver `DESIGN.md`).
