@@ -12,6 +12,13 @@ const files = {
   'components/ui/Textarea.tsx': ['Textarea'],
   'components/ui/PasswordInput.tsx': ['PasswordInput'],
   'components/ui/Badge.tsx': ['Badge'],
+  'components/ui/Modal.tsx': ['Modal'],
+  'components/ui/Table.tsx': ['Table', 'TableHeader', 'TableBody', 'TableRow', 'TableHead', 'TableCell'],
+  'components/ui/Tabs.tsx': ['Tabs'],
+  'components/ui/PageHeader.tsx': ['PageHeader'],
+  'components/ui/StatCard.tsx': ['StatCard'],
+  'components/ui/FilterChip.tsx': ['FilterChip'],
+  'components/ui/SegmentedControl.tsx': ['SegmentedControl'],
 };
 
 for (const [file, names] of Object.entries(files)) {
