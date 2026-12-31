@@ -119,6 +119,7 @@ export function RowActionsMenu({ label, actions, className }: Props) {
                 )}
                 onClick={() => {
                   setOpen(false);
+                  triggerRef.current?.focus();
                   action.onSelect();
                 }}
               >
