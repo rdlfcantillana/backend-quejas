@@ -10,6 +10,7 @@ export interface RowAction {
   onSelect: () => void;
   tone?: 'default' | 'danger';
   disabled?: boolean;
+  hint?: string;
 }
 
 interface Props {
@@ -98,7 +99,7 @@ export function RowActionsMenu({ label, actions, className }: Props) {
           role="menu"
           aria-label={`Acciones para ${label}`}
           onKeyDown={move}
-          className="absolute right-0 top-[calc(100%+0.25rem)] z-30 w-52 rounded-lg border border-border bg-card p-1 shadow-overlay"
+          className="absolute right-0 top-[calc(100%+0.25rem)] z-30 w-60 rounded-lg border border-border bg-card p-1 shadow-overlay"
         >
           {actions.map((action) => {
             const Icon = action.icon;
@@ -108,8 +109,10 @@ export function RowActionsMenu({ label, actions, className }: Props) {
                 type="button"
                 role="menuitem"
                 disabled={action.disabled}
+                title={action.hint}
                 className={cn(
                   ITEM,
+                  action.hint ? 'items-start' : 'items-center',
                   action.tone === 'danger'
                     ? 'text-destructive hover:bg-destructive-soft'
                     : 'text-foreground hover:bg-muted',
@@ -124,11 +127,22 @@ export function RowActionsMenu({ label, actions, className }: Props) {
                     size={15}
                     aria-hidden="true"
                     className={
-                      action.tone === 'danger' ? 'text-destructive' : 'text-muted-foreground'
+                      action.hint
+                        ? 'mt-0.5 shrink-0'
+                        : action.tone === 'danger'
+                          ? 'text-destructive'
+                          : 'text-muted-foreground'
                     }
                   />
                 )}
-                {action.label}
+                <span className="flex min-w-0 flex-col">
+                  <span>{action.label}</span>
+                  {action.hint && (
+                    <span className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
+                      {action.hint}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
