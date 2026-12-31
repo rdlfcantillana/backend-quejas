@@ -8,3 +8,6 @@ coverage/
 backend/.env
 backend/node_modules/
 admin/node_modules/
+
+# graphify
+**/graphify-out/
