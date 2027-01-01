@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('api/complaints.ts cubre endpoints de quejas', () => {
   const src = read('api/complaints.ts');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { auditDescription, auditDetailsJson } from '../src/lib/audit.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('auditDescription: estado y reapertura muestran transición legible', () => {
   assert.equal(

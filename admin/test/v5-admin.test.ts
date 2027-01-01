@@ -21,7 +21,7 @@ import {
 } from '../src/lib/complaints.ts';
 import { MAP_STATUS_COLORS } from '../src/lib/map.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('ANULADA: etiqueta, orden final y tono neutral', () => {
   assert.equal(STATUS_LABELS.ANULADA, 'Anulada');
@@ -92,13 +92,13 @@ test('ANULADA es terminal: sin SLA, sin transiciones, sin responder, sin desasig
 });
 
 test('canCancelComplaint: solo ADMIN/SUPPORT en PENDIENTE o EN_PROCESO', () => {
-  for (const role of ['ADMIN', 'SUPPORT']) {
+  for (const role of ['ADMIN', 'SUPPORT'] as const) {
     assert.equal(canCancelComplaint('PENDIENTE', role), true);
     assert.equal(canCancelComplaint('EN_PROCESO', role), true);
     assert.equal(canCancelComplaint('REALIZADO', role), false);
     assert.equal(canCancelComplaint('ANULADA', role), false);
   }
-  for (const role of ['SE', 'CIUDADANO', null, undefined]) {
+  for (const role of ['SE', 'CIUDADANO', null, undefined] as const) {
     assert.equal(canCancelComplaint('PENDIENTE', role), false);
     assert.equal(canCancelComplaint('EN_PROCESO', role), false);
   }

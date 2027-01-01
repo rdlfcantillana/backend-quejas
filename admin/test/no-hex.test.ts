@@ -7,7 +7,7 @@ const ROOT = new URL('../src', import.meta.url).pathname;
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 const RGB = /rgba?\(/;
 
-function walk(dir) {
+function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|ts)$/.test(name) ? [p] : [];

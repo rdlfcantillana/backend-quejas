@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildComplaintsQuery } from '../src/lib/complaints.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('buildComplaintsQuery conserva assignedToId', () => {
   assert.equal(buildComplaintsQuery({ assignedToId: 'abc' }), '?assignedToId=abc');

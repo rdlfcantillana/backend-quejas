@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { userListParams } from '../src/lib/users.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('userListParams omite vacíos, recorta q y conserva booleanos y números', () => {
   assert.deepEqual(

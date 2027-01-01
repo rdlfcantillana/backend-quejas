@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('package.json fija scripts, deps del stack y nada de Next.js', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.scripts.test, 'node --test "test/*.test.mjs"');
+  assert.equal(pkg.scripts.test, 'node --test "test/*.test.ts"');
   assert.match(pkg.scripts.build, /tsc -b && vite build/);
   assert.equal(pkg.scripts.lint, 'oxlint --deny-warnings');
   for (const dep of ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand', 'zod', 'react-hook-form', '@hookform/resolvers', 'axios', 'sonner', 'lucide-react', 'clsx', 'tailwind-merge', '@fontsource/public-sans']) {

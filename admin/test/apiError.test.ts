@@ -8,7 +8,11 @@ import {
   OPEN_COMPLAINTS_CODE,
 } from '../src/lib/apiError.ts';
 
-function apiError(status, data) {
+interface MockApiError {
+  response: { status: number; data: unknown };
+}
+
+function apiError(status: number, data: unknown): MockApiError {
   return { response: { status, data } };
 }
 

@@ -89,7 +89,7 @@ test('throttle de refresh de socket permite uno cada 15 s', () => {
 });
 
 test('reset tras conexión exitosa vuelve a permitir refresh inmediato', () => {
-  let lastAttemptAt = 1_000;
+  let lastAttemptAt: number | null = 1_000;
   assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), false);
   lastAttemptAt = null; // socket.on('connect')
   assert.equal(canAttemptAuthRefresh(2_000, lastAttemptAt), true);

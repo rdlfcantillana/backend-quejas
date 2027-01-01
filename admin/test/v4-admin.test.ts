@@ -40,7 +40,7 @@ import {
 import { analyticsRangeParams } from '../src/lib/analytics.ts';
 import { formatUpdatedAgo } from '../src/lib/date.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('prioridades: orden, etiquetas y tonos de badge', () => {
   assert.deepEqual(PRIORITY_ORDER, ['BAJA', 'MEDIA', 'ALTA']);
@@ -91,21 +91,21 @@ test('pickLeastLoadedAgent elige la menor carga abierta de agentes activos', () 
       id: 'a',
       name: 'Ana',
       lastname: 'Zeta',
-      counts: { PENDIENTE: 2, EN_PROCESO: 1, REALIZADO: 9 },
+      counts: { PENDIENTE: 2, EN_PROCESO: 1, REALIZADO: 9, ANULADA: 0 },
     },
     {
       ...base,
       id: 'b',
       name: 'Beto',
       lastname: 'Alfa',
-      counts: { PENDIENTE: 1, EN_PROCESO: 2, REALIZADO: 0 },
+      counts: { PENDIENTE: 1, EN_PROCESO: 2, REALIZADO: 0, ANULADA: 0 },
     },
     {
       ...base,
       id: 'c',
       name: 'Carla',
       lastname: 'Beta',
-      counts: { PENDIENTE: 0, EN_PROCESO: 1, REALIZADO: 4 },
+      counts: { PENDIENTE: 0, EN_PROCESO: 1, REALIZADO: 4, ANULADA: 0 },
     },
     {
       ...base,
@@ -113,7 +113,7 @@ test('pickLeastLoadedAgent elige la menor carga abierta de agentes activos', () 
       name: 'Dani',
       lastname: 'Inactivo',
       isActive: false,
-      counts: { PENDIENTE: 0, EN_PROCESO: 0, REALIZADO: 0 },
+      counts: { PENDIENTE: 0, EN_PROCESO: 0, REALIZADO: 0, ANULADA: 0 },
     },
   ];
   assert.equal(pickLeastLoadedAgent(agents)?.id, 'c');
@@ -124,14 +124,14 @@ test('pickLeastLoadedAgent elige la menor carga abierta de agentes activos', () 
       id: 'z',
       name: 'Zoe',
       lastname: 'A',
-      counts: { PENDIENTE: 1, EN_PROCESO: 0, REALIZADO: 0 },
+      counts: { PENDIENTE: 1, EN_PROCESO: 0, REALIZADO: 0, ANULADA: 0 },
     },
     {
       ...base,
       id: 'y',
       name: 'Ana',
       lastname: 'B',
-      counts: { PENDIENTE: 0, EN_PROCESO: 1, REALIZADO: 0 },
+      counts: { PENDIENTE: 0, EN_PROCESO: 1, REALIZADO: 0, ANULADA: 0 },
     },
   ];
   assert.equal(pickLeastLoadedAgent(tie)?.id, 'y');
@@ -219,6 +219,7 @@ test('analyticsRangeParams y formatUpdatedAgo', () => {
   assert.deepEqual(analyticsRangeParams('all', now), {});
   const seven = analyticsRangeParams('7', now);
   assert.equal(seven.to, now.toISOString());
+  assert.ok(seven.from);
   assert.equal(new Date(seven.from).getTime(), now.getTime() - 7 * 86_400_000);
   assert.equal(formatUpdatedAgo(now.getTime() - 30_000, now.getTime()), 'Actualizado hace menos de 1 min');
   assert.equal(formatUpdatedAgo(now.getTime() - 5 * 60_000, now.getTime()), 'Actualizado hace 5 min');

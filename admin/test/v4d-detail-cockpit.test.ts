@@ -9,7 +9,7 @@ import {
 } from '../src/lib/complaints.ts';
 import { formatElapsedSince } from '../src/lib/date.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('openWorkload suma pendientes y en proceso para la carga abierta', () => {
   assert.equal(openWorkload({ PENDIENTE: 2, EN_PROCESO: 1, REALIZADO: 5 }), 3);

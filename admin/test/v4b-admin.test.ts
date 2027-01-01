@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import type { ComplaintListItem } from '../src/types/index.ts';
 import {
   MAP_ATTRIBUTION,
   MAP_DEFAULT_CENTER,
@@ -28,10 +29,10 @@ import {
   paletteUsersPath,
 } from '../src/lib/commandPalette.ts';
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const readSrc = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const readSrc = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
-function complaint(overrides = {}) {
+function complaint(overrides: Partial<ComplaintListItem> = {}): ComplaintListItem {
   return {
     id: 'c1',
     description: 'Bache grande en la avenida principal frente al mercado',
@@ -51,6 +52,9 @@ function complaint(overrides = {}) {
     ratedAt: null,
     resolvedAt: null,
     reopenedCount: 0,
+    cancelledAt: null,
+    cancelReason: null,
+    cancelNote: null,
     ...overrides,
   };
 }
@@ -120,7 +124,17 @@ test('mapa: color por estado y borde rojo si está vencida', () => {
 });
 
 test('PWA: manifest con campos requeridos e iconos PNG válidos 192 y 512', () => {
-  const manifest = JSON.parse(read('public/manifest.webmanifest'));
+  const manifest = JSON.parse(read('public/manifest.webmanifest')) as {
+    name: string;
+    short_name: string;
+    start_url: string;
+    scope: string;
+    display: string;
+    theme_color: string;
+    background_color: string;
+    description: string;
+    icons: { sizes: string }[];
+  };
   assert.equal(manifest.name, 'Línea de Quejas');
   assert.equal(manifest.short_name, 'Quejas');
   assert.equal(manifest.start_url, '/dashboard');

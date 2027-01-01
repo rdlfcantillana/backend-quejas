@@ -7,7 +7,7 @@ import {
   buildComplaintsQuery,
 } from '../src/lib/complaints.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('allowedStatusTransitions: SE asignado avanza un paso; sin asignar no puede', () => {
   assert.deepEqual(allowedStatusTransitions('PENDIENTE', 'SE', true), ['EN_PROCESO']);
@@ -16,7 +16,7 @@ test('allowedStatusTransitions: SE asignado avanza un paso; sin asignar no puede
 });
 
 test('allowedStatusTransitions: ADMIN y SUPPORT no pueden cambiar el estado', () => {
-  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO', 'ANULADA']) {
+  for (const status of ['PENDIENTE', 'EN_PROCESO', 'REALIZADO', 'ANULADA'] as const) {
     assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', false), []);
     assert.deepEqual(allowedStatusTransitions(status, 'SUPPORT', false), []);
     assert.deepEqual(allowedStatusTransitions(status, 'ADMIN', true), []);

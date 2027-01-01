@@ -6,7 +6,7 @@ zustand 5, zod 4 y lucide-react.
 
 ## Requisitos
 
-- Node 20+
+- Node 24+ (los tests `test/*.test.ts` se ejecutan con type stripping nativo)
 - API NestJS disponible en `/api/v1` (en desarrollo, proxy de Vite a `http://localhost:4000`)
 
 ## Arranque local
@@ -33,7 +33,7 @@ Cuentas semilla:
 ```bash
 npm install
 npm run dev       # servidor de desarrollo (puerto 5173, /api proxya a 4000)
-npm test          # pruebas de contrato con node --test
+npm test          # pruebas de contrato (node --test "test/*.test.ts")
 npx tsc -b --noEmit
 npm run lint      # oxlint --deny-warnings
 npm run build     # tsc -b && vite build

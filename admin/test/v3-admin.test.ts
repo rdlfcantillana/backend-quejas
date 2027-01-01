@@ -14,7 +14,7 @@ import {
   shortDateLabel,
 } from '../src/lib/analytics.ts';
 
-const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+const read = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('etiquetas humanas de acciones del historial y fallback', () => {
   assert.equal(historyActionLabel('complaint.status'), 'Estado cambiado');
@@ -31,6 +31,8 @@ test('etiquetas humanas de acciones del historial y fallback', () => {
 
 test('dateRangeParams convierte YYYY-MM-DD a inicio y fin del día local en ISO', () => {
   const { from, to } = dateRangeParams('2026-12-30', '2026-12-31');
+  assert.ok(from);
+  assert.ok(to);
   const fromDate = new Date(from);
   const toDate = new Date(to);
   assert.equal(fromDate.getFullYear(), 2026);

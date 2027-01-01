@@ -20,6 +20,7 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
     "migrate:mongo": "tsx scripts/migrate-mongo.ts",
+    "smoke": "tsx scripts/smoke-endpoints.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
